@@ -100,7 +100,7 @@ public class MusixStatsScreen extends MusixScreen {
         int bx = sx, by2 = gy + gh + 6;
         int leftW = (sw - 6) / 2;
         int rightX = bx + leftW + 6;
-        int bottomH = contentBottom() - by2;
+        int bottomH = Math.min(contentBottom() - by2, 84);
         drawTopNotesBox(context, tr, bx, by2, leftW, bottomH);
         drawPresetBox(context, tr, rightX, by2, leftW, bottomH);
     }

@@ -4,7 +4,7 @@
 ![Minecraft](https://img.shields.io/badge/Minecraft-1.20.1--1.21.5-brightgreen)
 ![Fabric](https://img.shields.io/badge/Loader-Fabric-orange)
 ![Client](https://img.shields.io/badge/Side-Client%20only-blue)
-![Version](https://img.shields.io/badge/Version-v5.10.0-blueviolet)
+![Version](https://img.shields.io/badge/Version-v6.0.0-blueviolet)
 
 **🌐 언어**: [English](README.md) · **한국어** (이 페이지) · [Modrinth 소개글](MODRINTH.md)
 
@@ -31,6 +31,7 @@ PlanetEarth 서버의 상자 GUI 기반 악기 (`악기 - 하프`, `악기 - 베
 - **악기 스킨** *(v5.9.0)* — 악기 상자가 픽셀 아트 악기 화면으로 열리고 마우스로도 연주 가능 (멜로디 13종 + 드럼). 고급 설정에서 토글. 1.21.2 이상은 기본 상자로 표시
 - **같은 키 여러 음** *(v5.8.0)* — 한 키를 여러 음에 지정하면 함께 재생. 메뉴 키 / 음량 키와 겹치면 거부
 - **키 프리셋** *(v5.8.0)* — 왼쪽 메뉴의 키 프리셋에서 이름을 붙여 만들고, 악기 화면 상단에서 전환 (마지막 사용 프리셋 유지)
+- **설정 이동 버튼** *(v6.0.0)* — 악기 화면에서 상자를 닫지 않고 설정으로 갔다가 돌아오기
 - **건반 세기로 음량 / 범위 밖 음 무시** *(v5.8.0)* — 고급 설정에서 토글 (기본 OFF)
 - **MIDI 음량 학습** *(v5.10.0)* — MIDI 음량 메뉴에서 패드, 노브, 휠, 피치벤드를 음량 조절에 연결
 - **낮은 건반 자동 정렬 토글** *(v5.10.0)* — 범위보다 낮은 건반을 눌렀을 때 이조를 자동으로 올리는 기능을 고급 설정에서 켜고 끄기 (기본 ON)

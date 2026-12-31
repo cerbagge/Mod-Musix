@@ -32,9 +32,12 @@ final class MusixButton extends ButtonWidget {
     /*protected void renderButton(DrawContext context, int mouseX, int mouseY, float delta) {*/
         TextRenderer tr = MinecraftClient.getInstance().textRenderer;
         boolean hot = isHovered();
-        // 키보드 포커스는 테두리로만 표시한다
-        if (isFocused()) MusixTheme.roundRect(context, getX() - 1, getY() - 1, width + 2, height + 2, 5, MusixTheme.MUTED);
+        // 포커스 테두리는 Tab/방향키로 이동할 때만 표시한다 (마우스로 누른 뒤에는 남기지 않는다)
+        boolean keyboardFocus = isFocused() && MinecraftClient.getInstance().getNavigationType().isKeyboard();
+        if (keyboardFocus) MusixTheme.roundRect(context, getX() - 1, getY() - 1, width + 2, height + 2, 5, MusixTheme.MUTED);
         if (navIcon != null) {
+            // 배경이 없거나 반투명이라, 테두리 색이 글자 뒤로 비치지 않게 안쪽을 먼저 메운다
+            if (keyboardFocus) MusixTheme.roundRect(context, getX(), getY(), width, height, 4, MusixTheme.SIDEBAR);
             if (selected || hot) MusixTheme.roundRect(context, getX(), getY(), width, height, 4,
                     selected ? MusixTheme.withAlpha(MusixTheme.ACCENT, 0.18) : MusixTheme.RAISED);
             int navColor = selected ? MusixTheme.ACCENT : hot ? MusixTheme.TEXT : 0xFFD2CCBD;

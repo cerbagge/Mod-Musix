@@ -80,10 +80,10 @@ public final class KeyHandler {
                 }
             }
         }
-        if (dumpDelayTicks > 0) {
+        // 상자를 열자마자 설정으로 가면 돌아온 뒤에 마저 센다
+        if (dumpDelayTicks > 0 && client.currentScreen instanceof GenericContainerScreen gcs) {
             dumpDelayTicks--;
             if (dumpDelayTicks == 0
-                    && client.currentScreen instanceof GenericContainerScreen gcs
                     && MusixClient.config() != null) {
                 dumpContainerSlots(gcs, MusixClient.config());
             }

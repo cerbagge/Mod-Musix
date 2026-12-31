@@ -18,7 +18,7 @@ public class MusixAdvancedScreen extends MusixScreen {
                           BiConsumer<MusixConfig, Boolean> set) {}
 
     private static final List<Option> OPTIONS = List.of(
-            new Option("악기 모양 화면", "끄면 기본 상자 화면으로 연주합니다",
+            new Option("악기 스킨", "끄면 기본 상자 화면으로 연주합니다",
                     c -> c.skinScreen, MusixConfig::setSkinScreen),
             new Option("상자를 열 때 자동 매핑", "모든 음의 이름이 맞을 때만 적용합니다",
                     c -> c.autoMapOnOpen, MusixConfig::setAutoMapOnOpen),

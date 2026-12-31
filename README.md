@@ -4,7 +4,7 @@
 ![Minecraft](https://img.shields.io/badge/Minecraft-1.20.1--1.21.5-brightgreen)
 ![Fabric](https://img.shields.io/badge/Loader-Fabric-orange)
 ![Client](https://img.shields.io/badge/Side-Client%20only-blue)
-![Version](https://img.shields.io/badge/Version-v5.10.0-blueviolet)
+![Version](https://img.shields.io/badge/Version-v6.0.0-blueviolet)
 
 **🌐 Languages**: **English** (this page) · [한국어](README_KO.md) · [Modrinth description](MODRINTH.md)
 
@@ -31,6 +31,7 @@ A client-side Fabric mod that lets you play PlanetEarth's chest-GUI based instru
 - **Instrument skins** *(v5.9.0)* — instrument chests open as a pixel-art instrument (13 melodic + drum), playable by mouse; toggle in 고급 설정. Minecraft 1.21.2+ keeps the plain chest
 - **Shared keys** *(v5.8.0)* — assign one key to several notes to play them together; clashes with the menu / volume keys are rejected
 - **Named key presets** *(v5.8.0)* — create them from the sidebar menu, switch from the bar at the top of the instrument screen (last used is remembered)
+- **Settings button** *(v6.0.0)* — open the settings from the instrument screen and come back without closing the chest
 - **Velocity to volume / ignore out-of-range notes** *(v5.8.0)* — toggles in 고급 설정 (OFF by default)
 - **MIDI volume learn** *(v5.10.0)* — assign a pad, knob, wheel or pitch bend to the volume from the MIDI 음량 menu
 - **Low-key auto-align toggle** *(v5.10.0)* — turn off the automatic octave transpose for keys below the range in 고급 설정 (ON by default)

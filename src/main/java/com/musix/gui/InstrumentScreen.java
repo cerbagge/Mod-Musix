@@ -62,6 +62,8 @@ public final class InstrumentScreen extends GenericContainerScreen {
     private int canvasW, canvasH;
     private double scale = 1;
     private double uiScale = 1;
+    /** 확대 전 기준의 화면 크기. width/height 는 다른 모드가 문구 위치를 잡는 데 쓰므로 바꾸지 않는다. */
+    int viewW, viewH;
     private int left, top;
 
     private InstrumentScreen(GenericContainerScreenHandler handler, PlayerInventory inventory, Text title) {
@@ -86,7 +88,8 @@ public final class InstrumentScreen extends GenericContainerScreen {
             checked = null;
             return;
         }
-        if (!supported && gcs instanceof InstrumentScreen) {
+        // 설정에서 스킨을 끄고 돌아온 경우에도 기본 상자 화면으로 바꾼다
+        if (gcs instanceof InstrumentScreen && (!supported || !MusixClient.config().skinScreen)) {
             client.setScreen(new GenericContainerScreen(gcs.getScreenHandler(), client.player.getInventory(), gcs.getTitle()));
             return;
         }
@@ -110,10 +113,10 @@ public final class InstrumentScreen extends GenericContainerScreen {
     @Override
     protected void init() {
         uiScale = MusixTheme.uiScale();
-        this.width = (int) (this.width / uiScale);
-        this.height = (int) (this.height / uiScale);
+        viewW = (int) (this.width / uiScale);
+        viewH = (int) (this.height / uiScale);
         super.init();
-        double fitW = this.width - 8, fitH = this.height - TOP_BAR - 38;
+        double fitW = viewW - 8, fitH = viewH - TOP_BAR - 38;
         pads.clear();
         if (drum) {
             layoutDrum();
@@ -125,7 +128,7 @@ public final class InstrumentScreen extends GenericContainerScreen {
         double pixel = this.client.getWindow().getScaleFactor() * uiScale;
         double snapped = Math.floor(scale * pixel) / pixel;
         if (snapped >= scale * 0.85) scale = snapped;
-        left = (int) ((this.width - canvasW * scale) / 2);
+        left = (int) ((viewW - canvasW * scale) / 2);
         top = TOP_BAR + 6 + (int) ((fitH - canvasH * scale) / 2);
     }
 
@@ -211,9 +214,9 @@ public final class InstrumentScreen extends GenericContainerScreen {
 
     private void renderInstrument(DrawContext ctx, int mouseX, int mouseY) {
         TextRenderer tr = this.textRenderer;
-        ctx.fill(0, TOP_BAR, this.width, this.height, 0xFF100F0D);
-        ctx.fill(0, 0, this.width, TOP_BAR - 1, MusixTheme.SIDEBAR);
-        ctx.fill(0, TOP_BAR - 1, this.width, TOP_BAR, MusixTheme.LINE);
+        ctx.fill(0, TOP_BAR, viewW, viewH, 0xFF100F0D);
+        ctx.fill(0, 0, viewW, TOP_BAR - 1, MusixTheme.SIDEBAR);
+        ctx.fill(0, TOP_BAR - 1, viewW, TOP_BAR, MusixTheme.LINE);
         ctx.drawText(tr, "키 프리셋", 10, 8, MusixTheme.MUTED, false);
         MusixTheme.panel(ctx, left, top, sx(canvasW) - left, sy(canvasH) - top);
 

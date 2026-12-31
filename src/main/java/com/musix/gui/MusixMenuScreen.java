@@ -30,10 +30,11 @@ public class MusixMenuScreen extends MusixScreen {
     private static final int COLOR_WARN         = MusixTheme.DANGER;
     private static final int COLOR_HEADER       = MusixTheme.ACCENT;
     private static final int COLOR_AWAITING     = MusixTheme.ACCENT;
-    private static final int COLOR_ROW_ALT      = 0x0CFFFFFF;
+    private static final int COLOR_ROW_HOVER    = 0x14FFFFFF;
+    private static final int COLOR_SHARP        = 0xFFC4BCA8;
     private static final int COLOR_ROW_AWAIT    = 0x40F2B04C;
     private static final int COLOR_ROW_CONFLICT = 0x55F07878;
-    private static final int ROW_HEIGHT         = 11;
+    private static final int ROW_HEIGHT         = 16;
     private static final long CONFLICT_FLASH_MS = 2500L;
     private static final int CONFLICT_MENU_KEY  = -2;
     private static final int CONFLICT_OTHER_TAB = -3; // v5.7.0: 음 ↔ 음량 키 충돌
@@ -159,9 +160,13 @@ public class MusixMenuScreen extends MusixScreen {
         boolean volumeTab = MusixConfig.PRESET_VOLUME.equals(shown);
         listBottom = contentBottom();
 
-        int colNote = listX + 8, colSlot = listX + 76, colMainKey = listX + 106;
+        // 이름과 슬롯은 필요한 만큼만 쓰고 나머지를 키 칸에 준다 (작은 창에서 조합 키가 잘리지 않게)
+        List<KeyBindings.NoteEntry> notes = KeyBindings.getNotes(shown);
+        int nameW = tr.getWidth("노트");
+        for (KeyBindings.NoteEntry n : notes) nameW = Math.max(nameW, tr.getWidth(n.mapping().note));
+        int colNote = listX + 8, colSlot = colNote + nameW + 12, colMainKey = colSlot + (volumeTab ? 4 : 30);
         keyColX = colMainKey;
-        keyColW = (listW - 106 - 36) / 3;
+        keyColW = (listX + listW - colMainKey - 36) / 3;
         context.drawText(tr, volumeTab ? "동작" : "노트", colNote, colLabelY, COLOR_LABEL, false);
         if (!volumeTab) context.drawText(tr, "슬롯", colSlot, colLabelY, COLOR_LABEL, false);
         context.drawText(tr, "메인 키", colMainKey, colLabelY, COLOR_LABEL, false);
@@ -177,29 +182,31 @@ public class MusixMenuScreen extends MusixScreen {
         boolean conflictActive = conflictUntil > now;
         if (!conflictActive) conflictIndex = -1;
 
-        List<KeyBindings.NoteEntry> notes = KeyBindings.getNotes(shown);
-
         MusixTheme.scissor(context, listX + 1, listTop + 1, listX + listW - 1, listBottom - 1);
         int rowIndex = 0;
         for (KeyBindings.NoteEntry note : notes) {
             int rowY = listTop + 3 + rowIndex * ROW_HEIGHT - scroll;
             if (rowY + ROW_HEIGHT >= listTop && rowY < listBottom) {
-                if (rowIndex == awaitingIndex) {
-                    context.fill(listX + 1, rowY - 1, listX + listW - 1, rowY + ROW_HEIGHT - 1, COLOR_ROW_AWAIT);
-                } else if (conflictActive && rowIndex == conflictIndex) {
-                    context.fill(listX + 1, rowY - 1, listX + listW - 1, rowY + ROW_HEIGHT - 1, COLOR_ROW_CONFLICT);
-                } else if ((rowIndex & 1) == 1) {
-                    context.fill(listX + 1, rowY - 1, listX + listW - 1, rowY + ROW_HEIGHT - 1, COLOR_ROW_ALT);
-                }
+                boolean rowHot = mouseX >= listX && mouseX < listX + listW && mouseY >= listTop && mouseY < listBottom
+                        && mouseY >= rowY && mouseY < rowY + ROW_HEIGHT;
+                int rowColor = rowIndex == awaitingIndex ? COLOR_ROW_AWAIT
+                        : conflictActive && rowIndex == conflictIndex ? COLOR_ROW_CONFLICT
+                        : rowHot ? COLOR_ROW_HOVER : 0;
+                if (rowColor != 0) context.fill(listX + 1, rowY, listX + listW - 1, rowY + ROW_HEIGHT, rowColor);
                 String noteName = note.mapping().note;
+                // 옥타브가 바뀌는 자리에만 구분선을 긋는다
+                if (rowIndex > 0 && noteName != null && noteName.matches("C\\d")) {
+                    context.fill(listX + 6, rowY, listX + listW - 6, rowY + 1, MusixTheme.LINE);
+                }
+                int textY = rowY + 5;
                 boolean isSharp = noteName != null && noteName.contains("#");
                 int noteColor;
                 if (conflictActive && rowIndex == conflictIndex) noteColor = COLOR_WARN;
-                else if (isSharp) noteColor = COLOR_VERSION; // 반음: 회색
+                else if (isSharp) noteColor = COLOR_SHARP; // 반음: 조금 어둡게
                 else              noteColor = COLOR_VALUE;   // 본음: 흰색
-                context.drawText(tr, noteName, colNote, rowY, noteColor, false);
+                context.drawText(tr, noteName, colNote, textY, noteColor, false);
                 if (!volumeTab) {
-                    context.drawText(tr, "#" + note.mapping().slot, colSlot, rowY, COLOR_VERSION, false);
+                    context.drawText(tr, "#" + note.mapping().slot, colSlot, textY, COLOR_VERSION, false);
                 }
 
                 boolean rowConflict = conflictActive && rowIndex == conflictIndex;
@@ -208,18 +215,23 @@ public class MusixMenuScreen extends MusixScreen {
                 for (int col = 0; col < 3; col++) {
                     boolean waiting = rowIndex == awaitingIndex && col == awaitingColumn;
                     // 미설정: 메인 키는 경고색, 나머지는 회색 "-"
-                    int keyColor = waiting ? COLOR_AWAITING
+                    int keyColor = waiting ? MusixTheme.ON_ACCENT
                             : unbound[col] ? (col == 0 ? COLOR_WARN : COLOR_VERSION)
                             : rowConflict ? COLOR_WARN : COLOR_VALUE;
-                    context.drawText(tr, MusixTheme.fit(tr, waiting ? "▶ 입력" : labels[col], keyColW - 6),
-                            keyColX + keyColW * col, rowY, keyColor, false);
+                    String keyText = MusixTheme.fit(tr, waiting ? "▶ 입력" : labels[col], keyColW - 11);
+                    int keyX = keyColX + keyColW * col;
+                    if (waiting || !unbound[col]) {
+                        keyCap(context, keyX - 5, rowY + 2, tr.getWidth(keyText) + 9, ROW_HEIGHT - 3,
+                                waiting ? MusixTheme.ACCENT : MusixTheme.HOVER);
+                    }
+                    context.drawText(tr, keyText, keyX, textY, keyColor, false);
                 }
                 // 사용 횟수 표시
                 int cnt = MusixStatus.countOf(note.mapping().note);
                 if (cnt > 0) {
                     String cntStr = "× " + cnt;
                     context.drawText(tr, cntStr, listX + listW - tr.getWidth(cntStr) - 10,
-                            rowY, COLOR_OK, false);
+                            textY, COLOR_OK, false);
                 }
             }
             rowIndex++;
@@ -249,6 +261,12 @@ public class MusixMenuScreen extends MusixScreen {
             helpColor = COLOR_VERSION;
         }
         header(context, "키 설정", help, help, helpColor);
+    }
+
+    /** 키 이름 뒤의 작은 자판 모양. 행마다 여러 번 그리므로 roundRect 대신 사각형 두 개로 그린다. */
+    private static void keyCap(DrawContext ctx, int x, int y, int w, int h, int color) {
+        ctx.fill(x + 1, y, x + w - 1, y + h, color);
+        ctx.fill(x, y + 1, x + w, y + h - 1, color);
     }
 
     @Override

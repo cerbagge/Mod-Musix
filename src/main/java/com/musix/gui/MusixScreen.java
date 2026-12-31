@@ -5,6 +5,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.Element;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.screen.ingame.GenericContainerScreen;
 import net.minecraft.client.gui.screen.option.KeybindsScreen;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.text.Text;
@@ -18,10 +19,11 @@ abstract class MusixScreen extends Screen {
     static final int SIDEBAR_W = 104;
     /** 내용이 시작되는 Y (제목/설명/구분선 아래). */
     static final int CONTENT_Y = 46;
+    /** 넓은 화면에서 표의 칸이 너무 벌어지지 않게 하는 내용 폭 상한. */
+    private static final int MAX_CONTENT_W = 440;
 
     /** 닫을 때 돌아갈 화면. 왼쪽 메뉴로 이동해도 유지된다. */
     protected final Screen parent;
-    private double uiScale = 1;
     private int groupLabelCount;
     private final int[] groupLabelY = new int[4];
     private final String[] groupLabels = new String[4];
@@ -31,16 +33,12 @@ abstract class MusixScreen extends Screen {
         this.parent = parent;
     }
 
-    protected int contentX() { return SIDEBAR_W + 14; }
-    protected int contentW() { return this.width - SIDEBAR_W - 28; }
-    protected int contentBottom() { return this.height - 10; }
+    protected int contentX() { return SIDEBAR_W + (this.width - SIDEBAR_W - contentW()) / 2; }
+    protected int contentW() { return Math.min(MAX_CONTENT_W, this.width - SIDEBAR_W - 28); }
+    protected int contentBottom() { return this.height - (this.height < 300 ? 10 : 20); }
 
     @Override
     protected final void init() {
-        // 이후 모든 좌표는 확대 전 기준이다
-        uiScale = MusixTheme.uiScale();
-        this.width = (int) (this.width / uiScale);
-        this.height = (int) (this.height / uiScale);
         initSidebar();
         initContent();
     }
@@ -55,30 +53,16 @@ abstract class MusixScreen extends Screen {
 
     @Override
     public final void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        int mx = (int) (mouseX / uiScale), my = (int) (mouseY / uiScale);
-        MusixTheme.begin(context, uiScale);
         // 1.20.2+ 는 super.render 가 배경+위젯 / 1.20.1 은 renderBackground 후 super.render
         //? if <1.20.2
         /*this.renderBackground(context);*/
-        super.render(context, mx, my, delta);
-        renderContent(context, mx, my);
-        MusixTheme.end(context);
+        super.render(context, mouseX, mouseY, delta);
+        renderContent(context, mouseX, mouseY);
     }
 
     @Override
     public final boolean mouseClicked(double mouseX, double mouseY, int button) {
-        double mx = mouseX / uiScale, my = mouseY / uiScale;
-        return super.mouseClicked(mx, my, button) || contentClicked(mx, my, button);
-    }
-
-    @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        return super.mouseReleased(mouseX / uiScale, mouseY / uiScale, button);
-    }
-
-    @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
-        return super.mouseDragged(mouseX / uiScale, mouseY / uiScale, button, deltaX / uiScale, deltaY / uiScale);
+        return super.mouseClicked(mouseX, mouseY, button) || contentClicked(mouseX, mouseY, button);
     }
 
     @Override
@@ -86,7 +70,7 @@ abstract class MusixScreen extends Screen {
     public final boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double amount) {
     //?} else
     /*public final boolean mouseScrolled(double mouseX, double mouseY, double amount) {*/
-        contentScrolled(mouseX / uiScale, mouseY / uiScale, amount);
+        contentScrolled(mouseX, mouseY, amount);
         return true;
     }
 
@@ -109,8 +93,13 @@ abstract class MusixScreen extends Screen {
                 //?} else
                 /*Util.getOperatingSystem().open(FabricLoader.getInstance().getConfigDir().toFile())*/
         ).asNav("open", false));
-        this.addDrawableChild(new MusixButton(6, this.height - 21, SIDEBAR_W - 12, 15, Text.literal("닫기"),
-                btn -> this.close()).asNav("close", false));
+        // 화면 맨 아래 줄은 루나 클라이언트가 버전 문구를 그리는 자리라 비워 둔다
+        boolean fromInstrument = parent instanceof GenericContainerScreen;
+        MusixButton close = new MusixButton(6, Math.max(y + 17, this.height - 36), SIDEBAR_W - 12, 15,
+                Text.literal(fromInstrument ? "악기로 돌아가기" : "닫기"), btn -> this.close());
+        if (fromInstrument) close.selected = true;
+        else close.asNav("close", false);
+        this.addDrawableChild(close);
     }
 
     private int group(String label, int y) {
@@ -123,7 +112,7 @@ abstract class MusixScreen extends Screen {
         this.addDrawableChild(new MusixButton(6, y, SIDEBAR_W - 12, 15, Text.literal(label), btn -> {
             if (!current && this.client != null) this.client.setScreen(target.get());
         }).asNav(icon, current));
-        return y + 16;
+        return y + (this.height < 300 ? 15 : 16);
     }
 
     /** 제목 줄 오른쪽 끝의 작업 버튼. */
