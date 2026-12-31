@@ -1,10 +1,10 @@
 # Musix
 
 [![License: CC BY-NC-SA 4.0](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
-![Minecraft](https://img.shields.io/badge/Minecraft-1.20.1--1.21.x-brightgreen)
+![Minecraft](https://img.shields.io/badge/Minecraft-1.20.1--1.21.5-brightgreen)
 ![Fabric](https://img.shields.io/badge/Loader-Fabric-orange)
 ![Client](https://img.shields.io/badge/Side-Client%20only-blue)
-![Version](https://img.shields.io/badge/Version-v5.6.0-blueviolet)
+![Version](https://img.shields.io/badge/Version-v5.7.0-blueviolet)
 
 **🌐 언어**: [English](README.md) · **한국어** (이 페이지) · [Modrinth 소개글](MODRINTH.md)
 
@@ -24,7 +24,7 @@ PlanetEarth 서버의 상자 GUI 기반 악기 (`악기 - 하프`, `악기 - 베
 - **2 개 preset, 상자 제목에 따라 자동 선택**
   - `공통` — 49 음 (F#2 ~ F#6) — 일반 멜로디 악기용
   - `드럼` — 12 음 (베이스 / 하이햇 / 스네어 / 심벌 × 상중하) — `(드럼)` 상자용
-- **자동 매핑** — 상자 한 번 열고 메뉴에서 "자동 매핑" 클릭 → 해당 상자 실제 슬롯 배치에 맞게 자동 정렬 (아이템 이름 매칭, 실패 시 인덱스 기반 폴백)
+- **자동 매핑** — 상자를 열면 실제 슬롯 배치에 맞게 자동 정렬 (아이템 이름 매칭, 모든 음이 일치할 때만 적용. 고급 설정에서 토글)
 - **Space + 키 조합 modifier** *(v3.12.0)* — 흰건반은 키 단독, 검은건반은 `Space + 같은 키`
 - **인게임 키 재설정** — 좌클릭 변경, 우클릭 미설정, ESC 기본값
 - **조합키 10종** *(v5.3.0)* — `Shift` `Ctrl` `Alt` `Win` `Space` `Tab` `CapsLock` `Enter` `\` `Backspace`
@@ -33,18 +33,17 @@ PlanetEarth 서버의 상자 GUI 기반 악기 (`악기 - 하프`, `악기 - 베
 - **음별 사용 횟수** (× N) 매핑 표 우측에 표시
 - **preset 탭** (공통 / 드럼 / 통합 설정)
 - **H2 영속 저장** (shade — Lunar Client / Ichor 호환)
-- **클릭 옵션** — PICKUP / QUICK_MOVE / SWAP / ... + 좌/우/중클릭 (고급 설정에서 변경)
 - **한국어 + 영어** 지원
 
 ## 사용 방법
 
 1. 자신의 Minecraft 버전에 맞는 jar 설치 ([호환](#호환) 표 참고) — Fabric Loader + Fabric API 필수
 2. **PlanetEarth 서버** 접속 (`planetearth.kr`)
-3. 음악 상자 (예: `악기 - 하프`) 열기 → 모드가 슬롯 자동 캐시
+3. 음악 상자 (예: `악기 - 하프`) 열기 → 약 0.5초 뒤 슬롯 자동 정렬
 4. **`\`** (backslash, 메뉴 기본 키) 누르기 → Musix 메뉴 열림
-5. **자동 매핑** 클릭 → 현재 상자에 맞게 슬롯 정렬
+5. 키 배치를 확인하거나 재설정한 뒤 메뉴 닫기
 6. 다시 상자 열고 매핑된 키 누르면 음 재생
-7. 다른 악기로? 자동 매핑 다시
+7. 다른 악기로? 새 상자를 열기만 하면 됩니다
 8. **음량**: 상자가 열린 상태에서 방향키 `↑`/`↓`, 또는 `Tab + 1~9,0` 으로 정확한 값 지정
 9. **통계**: 메뉴 → **통계** 버튼 · **MIDI**: 메뉴 → **고급 설정** → **MIDI 입력**
 
@@ -138,7 +137,7 @@ GitHub Actions 가 push 마다 전 버전을 빌드하고, `v*` 태그 push 시 
 | `musix-mc1.20.1-<ver>.jar` | 1.20.1 | 17+ |
 | `musix-mc1.20.4-<ver>.jar` | 1.20.2 – 1.20.4 | 17+ |
 | `musix-mc1.20.6-<ver>.jar` | 1.20.5 – 1.20.6 | 21+ |
-| `musix-mc1.21.1-<ver>.jar` | 1.21+ | 21+ |
+| `musix-mc1.21.1-<ver>.jar` | 1.21 – 1.21.5 | 21+ |
 
 - Fabric Loader 0.15+, Fabric API
 - **Lunar Client** (Ichor) 검증 완료 — H2 DB shade 처리로 ClassLoader 격리 회피

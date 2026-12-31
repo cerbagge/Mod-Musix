@@ -36,7 +36,8 @@ public final class MusixMidi {
     public static final int MIN_MIDI_NOTE = 42;
     public static final int MAX_MIDI_NOTE = 90;
 
-    private static MidiDevice connectedDevice;
+    // v5.7.0: 연결/해제는 별도 스레드, 조회는 렌더 스레드에서 일어난다.
+    private static volatile MidiDevice connectedDevice;
     private static Transmitter transmitter;
     private static Receiver receiver;
 
@@ -55,18 +56,18 @@ public final class MusixMidi {
         return result;
     }
 
-    public static boolean connect(String deviceName) {
+    public static synchronized boolean connect(String deviceName) {
         if (deviceName == null || deviceName.isEmpty()) return false;
         disconnect();
         for (MidiDevice.Info info : scanInputDevices()) {
             if (!info.getName().equals(deviceName)) continue;
             try {
                 MidiDevice dev = MidiSystem.getMidiDevice(info);
+                connectedDevice = dev; // open 이후 단계가 실패해도 disconnect() 가 닫을 수 있게 먼저 기록
                 dev.open();
                 Transmitter t = dev.getTransmitter();
                 Receiver r = new MusixMidiReceiver();
                 t.setReceiver(r);
-                connectedDevice = dev;
                 transmitter = t;
                 receiver = r;
                 LOG.info("[MIDI] 연결됨: {}", deviceName);
@@ -81,7 +82,7 @@ public final class MusixMidi {
         return false;
     }
 
-    public static void disconnect() {
+    public static synchronized void disconnect() {
         try { if (transmitter != null) transmitter.close(); } catch (Exception ignored) {}
         try { if (receiver != null) receiver.close(); } catch (Exception ignored) {}
         try { if (connectedDevice != null) connectedDevice.close(); } catch (Exception ignored) {}
@@ -91,12 +92,13 @@ public final class MusixMidi {
     }
 
     public static boolean isConnected() {
-        return connectedDevice != null && connectedDevice.isOpen();
+        MidiDevice dev = connectedDevice;
+        return dev != null && dev.isOpen();
     }
 
     public static String connectedDeviceName() {
-        if (connectedDevice == null) return null;
-        return connectedDevice.getDeviceInfo().getName();
+        MidiDevice dev = connectedDevice;
+        return dev == null ? null : dev.getDeviceInfo().getName();
     }
 
     /** MIDI note → 음 이름 (예: 60 = "C4"). 범위 밖이면 null. */
@@ -149,12 +151,16 @@ public final class MusixMidi {
         String preset = cfg.activePresetForTitle(titleStr);
         // v5.1.0: 이조 적용 — 범위 체크 전에 반음 오프셋을 더한다.
         int playedNote = midiNote + cfg.transposeSemitones;
-        // v5.6.1: 건반 자동 정렬 — 범위 밖 건반을 누르면 이조 값을 옥타브 단위로 옮겨 저장한다.
+        // v5.6.1: 건반 자동 정렬 — 최저음보다 낮은 건반을 누르면 이조 값을 옥타브 단위로 옮겨 저장한다.
         // 건반 전체가 같이 옮겨지므로, 옥타브 접기처럼 최저음 건반이 이미 매핑된 한 옥타브 위 음과
         // 겹쳐 울리지 않는다. 이조 한계(±24)를 넘어야 하는 경우만 아래 옥타브 접기/무시로 넘어감.
+        // v5.7.0: 위로만 정렬한다. 49/61 건반은 어떤 옥타브로 옮겨도 양 끝이 다 들어가지 않아서,
+        // 높은 쪽도 정렬하면 양 끝을 번갈아 칠 때마다 전체 음정이 오르내렸다. 높은 쪽은 아래 옥타브 접기로 처리.
+        // 드럼은 MIDI 음 이름과 매칭되지 않으므로 이조를 건드리지 않는다.
         int shift = 0;
-        while (playedNote + shift < MIN_MIDI_NOTE) shift += 12;
-        while (playedNote + shift > MAX_MIDI_NOTE) shift -= 12;
+        if (MusixConfig.PRESET_COMMON.equals(preset)) {
+            while (playedNote + shift < MIN_MIDI_NOTE) shift += 12;
+        }
         if (shift != 0 && MusixConfig.clampTranspose(cfg.transposeSemitones + shift)
                 == cfg.transposeSemitones + shift) {
             cfg.setTransposeSemitones(cfg.transposeSemitones + shift);

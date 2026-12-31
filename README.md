@@ -1,10 +1,10 @@
 # Musix
 
 [![License: CC BY-NC-SA 4.0](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
-![Minecraft](https://img.shields.io/badge/Minecraft-1.20.1--1.21.x-brightgreen)
+![Minecraft](https://img.shields.io/badge/Minecraft-1.20.1--1.21.5-brightgreen)
 ![Fabric](https://img.shields.io/badge/Loader-Fabric-orange)
 ![Client](https://img.shields.io/badge/Side-Client%20only-blue)
-![Version](https://img.shields.io/badge/Version-v5.6.0-blueviolet)
+![Version](https://img.shields.io/badge/Version-v5.7.0-blueviolet)
 
 **🌐 Languages**: **English** (this page) · [한국어](README_KO.md) · [Modrinth description](MODRINTH.md)
 
@@ -24,7 +24,7 @@ A client-side Fabric mod that lets you play PlanetEarth's chest-GUI based instru
 - **Two presets, auto-selected by chest title**
   - `common` — 49 notes (F#2 ~ F#6) for melodic instruments
   - `drum` — 12 notes (bass / hi-hat / snare / cymbal × low/mid/high) for `(드럼)` chests
-- **Auto-mapping** — open a chest once, click "자동 매핑" in the menu → slots align to that chest's actual layout (item-name matching, falls back to index)
+- **Auto-mapping** — slots align to the chest's actual layout when you open it (item-name matching, applied only if every note matches; toggle in 고급 설정)
 - **Space + key modifier** *(v3.12.0)* — natural notes on plain keys, sharps/flats on `Space + key`
 - **In-game key rebinding** — left-click row to capture next key, right-click to clear, ESC to restore default
 - **10 modifier keys** *(v5.3.0)* — `Shift` `Ctrl` `Alt` `Win` `Space` `Tab` `CapsLock` `Enter` `\` `Backspace` can all be used in combos
@@ -33,18 +33,17 @@ A client-side Fabric mod that lets you play PlanetEarth's chest-GUI based instru
 - **Per-note usage counter** (× N) on the mapping list
 - **Preset tabs** (common / drum / volume settings)
 - **Persistent H2 storage** (shaded — works under Lunar Client / Ichor)
-- **Click options** — PICKUP / QUICK_MOVE / SWAP / ... + left / right / middle button (in 고급 설정)
 - **Korean + English** locale
 
 ## Usage
 
 1. Install the jar matching your Minecraft version (see [Compatibility](#compatibility)) in your `mods/` folder — Fabric Loader + Fabric API required
 2. Join **PlanetEarth Server** (`planetearth.kr`)
-3. Open a music chest (e.g. `악기 - 하프`) — the mod silently caches its slot layout
+3. Open a music chest (e.g. `악기 - 하프`) — slots align automatically about 0.5 s later
 4. Press **`\`** (backslash, default menu key) → opens the Musix menu
-5. Click **자동 매핑** → slots align to the current chest
+5. Check or rebind keys, then close the menu
 6. Reopen the chest and press the mapped keys to play notes
-7. Switching instruments? Auto-map again on the new chest
+7. Switching instruments? Just open the new chest
 8. **Volume**: arrow keys `↑`/`↓` while the chest is open, or `Tab + 1~9,0` for an exact level
 9. **Statistics**: menu → **통계** button · **MIDI**: menu → **고급 설정** → **MIDI 입력**
 
@@ -139,7 +138,7 @@ Pick the jar matching your Minecraft version:
 | `musix-mc1.20.1-<ver>.jar` | 1.20.1 | 17+ |
 | `musix-mc1.20.4-<ver>.jar` | 1.20.2 – 1.20.4 | 17+ |
 | `musix-mc1.20.6-<ver>.jar` | 1.20.5 – 1.20.6 | 21+ |
-| `musix-mc1.21.1-<ver>.jar` | 1.21+ | 21+ |
+| `musix-mc1.21.1-<ver>.jar` | 1.21 – 1.21.5 | 21+ |
 
 - Fabric Loader 0.15+, Fabric API
 - **Lunar Client** (Ichor) verified — H2 shaded into jar to avoid ClassLoader isolation

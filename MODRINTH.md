@@ -1,10 +1,10 @@
 # Musix
 
 [![License: CC BY-NC-SA 4.0](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
-![Minecraft](https://img.shields.io/badge/Minecraft-1.20.1--1.21.x-brightgreen)
+![Minecraft](https://img.shields.io/badge/Minecraft-1.20.1--1.21.5-brightgreen)
 ![Fabric](https://img.shields.io/badge/Loader-Fabric-orange)
 ![Client](https://img.shields.io/badge/Side-Client%20only-blue)
-![Version](https://img.shields.io/badge/Version-v5.6.0-blueviolet)
+![Version](https://img.shields.io/badge/Version-v5.7.0-blueviolet)
 
 ---
 
@@ -26,7 +26,7 @@
 - **Two presets, auto-selected by chest title**
   - `common` — 49 notes (F#2 ~ F#6) for melodic instruments
   - `drum` — 12 notes (bass / hi-hat / snare / cymbal × low/mid/high) for `(드럼)` chests
-- **Auto-mapping** — open a chest once, click "자동 매핑" in the menu → slots align to that chest's actual layout (item-name matching, falls back to index)
+- **Auto-mapping** — slots align to the chest's actual layout when you open it (item-name matching, applied only if every note matches; toggle in 고급 설정)
 - **Space + key modifier** *(v3.12.0)* — natural notes on plain keys, sharps/flats on `Space + key` (mirrors the user-exported default pattern)
 - **In-game key rebinding** — left-click row to capture next key, right-click to clear, ESC to restore default
 - **10 modifier keys** *(v5.3.0)* — `Shift` `Ctrl` `Alt` `Win` `Space` `Tab` `CapsLock` `Enter` `\` `Backspace` usable in combos
@@ -39,9 +39,9 @@
 
 1. Install the jar matching your Minecraft version in your `mods/` folder — Fabric Loader + Fabric API required
 2. Join **PlanetEarth Server** (`planetearth.kr`)
-3. Open a music chest (e.g. `악기 - 하프`) — the mod silently caches its slot layout
+3. Open a music chest (e.g. `악기 - 하프`) — slots align automatically about 0.5 s later
 4. Press **`\`** (backslash, default menu key) — opens the Musix menu
-5. Click **"자동 매핑"** → slots align to the current chest
+5. Check the key layout, then close the menu
 6. Reopen the chest and play with the default key layout (or rebind via left-click on any row)
 7. For statistics: menu → **"통계"** button. For MIDI: menu → **"고급 설정"** → **"MIDI 입력"**
 
@@ -103,7 +103,7 @@ packet — no cursor movement. `Tab + number` is the only path using the `/instr
 
 ### Compatibility
 
-- Minecraft **1.20.1 – 1.21.x** — separate jar per range (`1.20.1` / `1.20.2–1.20.4` / `1.20.5–1.20.6` / `1.21+`) · Fabric Loader 0.15+ · Fabric API
+- Minecraft **1.20.1 – 1.21.5** — separate jar per range (`1.20.1` / `1.20.2–1.20.4` / `1.20.5–1.20.6` / `1.21–1.21.5`) · Fabric Loader 0.15+ · Fabric API
 - **Lunar Client (Ichor)** verified — H2 DB shaded into the jar to bypass ClassLoader isolation
 - License: **CC-BY-NC-SA-4.0**
 
@@ -132,7 +132,7 @@ packet — no cursor movement. `Tab + number` is the only path using the `/instr
 - **2 개 preset, 상자 제목에 따라 자동 선택**
   - `공통` — 49 음 (F#2 ~ F#6) — 일반 멜로디 악기용
   - `드럼` — 12 음 (베이스 / 하이햇 / 스네어 / 심벌 × 상중하) — `(드럼)` 상자용
-- **자동 매핑** — 상자 한 번 열고 메뉴에서 "자동 매핑" 클릭 → 해당 상자의 실제 슬롯 배치에 맞게 자동 정렬 (아이템 이름 매칭, 실패 시 인덱스 기반 폴백)
+- **자동 매핑** — 상자를 열면 실제 슬롯 배치에 맞게 자동 정렬 (아이템 이름 매칭, 모든 음이 일치할 때만 적용. 고급 설정에서 토글)
 - **Space + 키 조합 modifier** *(v3.12.0)* — 흰건반은 키 단독, 검은건반은 `Space + 같은 키` (사용자 export default 패턴)
 - **인게임 키 재설정** — 좌클릭으로 변경, 우클릭으로 미설정, ESC 로 기본값 복원
 - **조합키 10종** *(v5.3.0)* — `Shift` `Ctrl` `Alt` `Win` `Space` `Tab` `CapsLock` `Enter` `\` `Backspace` 조합 가능
@@ -145,9 +145,9 @@ packet — no cursor movement. `Tab + number` is the only path using the `/instr
 
 1. 자신의 Minecraft 버전에 맞는 jar 를 `mods/` 폴더에 설치 — Fabric Loader + Fabric API 필수
 2. **PlanetEarth 서버** 접속 (`planetearth.kr`)
-3. 음악 상자 (예: `악기 - 하프`) 열기 → 모드가 슬롯 자동 캐시
+3. 음악 상자 (예: `악기 - 하프`) 열기 → 약 0.5초 뒤 슬롯 자동 정렬
 4. **`\`** (backslash, 메뉴 기본 키) 누르기 → Musix 메뉴 열림
-5. **"자동 매핑"** 클릭 → 현재 상자에 맞게 슬롯 정렬
+5. 키 배치를 확인한 뒤 메뉴 닫기
 6. 다시 상자 열고 기본 키 배치로 연주 (메뉴에서 좌클릭으로 키 재설정 가능)
 7. 통계 보려면 메뉴 → **"통계"** 버튼. MIDI 설정은 메뉴 → **"고급 설정"** → **"MIDI 입력"**
 
@@ -209,7 +209,7 @@ packet — no cursor movement. `Tab + number` is the only path using the `/instr
 
 ### 호환
 
-- Minecraft **1.20.1 – 1.21.x** — 구간별 jar (`1.20.1` / `1.20.2–1.20.4` / `1.20.5–1.20.6` / `1.21+`) · Fabric Loader 0.15+ · Fabric API
+- Minecraft **1.20.1 – 1.21.5** — 구간별 jar (`1.20.1` / `1.20.2–1.20.4` / `1.20.5–1.20.6` / `1.21–1.21.5`) · Fabric Loader 0.15+ · Fabric API
 - **Lunar Client (Ichor)** 검증 완료 — H2 DB shade 처리로 ClassLoader 격리 회피
 - 라이센스: **CC-BY-NC-SA-4.0**
 

@@ -242,7 +242,9 @@ public final class KeyHandler {
             KeyBindings.AutoMapResult r = KeyBindings.autoMapFromItemNames();
             // v5.5.0: debugMode 와 무관하게 항상 알린다.
             // 매핑이 조용히 바뀌면 오염을 눈치챌 방법이 없었다.
-            if (r.success()) {
+            if (r.success() && KeyBindings.UNCHANGED_MESSAGE.equals(r.message())) {
+                if (cfg.debugMode) DebugChat.info("[자동매핑] " + r.message());
+            } else if (r.success()) {
                 DebugChat.ok("[자동매핑] " + r.message()
                         + " (되돌리기: 고급 설정 → 매핑 슬롯 → '"
                         + com.musix.config.MappingSlots.AUTO_BACKUP_NAME + "')");

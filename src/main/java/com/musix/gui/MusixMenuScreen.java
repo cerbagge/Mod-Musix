@@ -38,6 +38,7 @@ public class MusixMenuScreen extends Screen {
     private static final int ROW_HEIGHT         = 11;
     private static final long CONFLICT_FLASH_MS = 2500L;
     private static final int CONFLICT_MENU_KEY  = -2;
+    private static final int CONFLICT_OTHER_TAB = -3; // v5.7.0: 음 ↔ 음량 키 충돌
 
     private static final String[] CLICK_ACTIONS = {"PICKUP", "QUICK_MOVE", "SWAP", "CLONE", "THROW", "PICKUP_ALL"};
     private static final String[] CLICK_BUTTONS = {"0 (좌클릭)", "1 (우클릭)", "2 (중클릭)"};
@@ -50,6 +51,7 @@ public class MusixMenuScreen extends Screen {
     private int colMainKeyX, colSecKeyX;        // v4.2.0: 메인/보조 키 칸 X (클릭 히트박스 공유)
     private int conflictIndex = -1;
     private long conflictUntil = 0L;
+    private String conflictOtherName = "";
     private int rowYClickButton, rowYClickAction, rowYDebug, rowYAutoMap, rowYPreset;
     /** v5.1.0: 상단 이조 컨트롤 줄 Y / 값 텍스트 중심 X (버튼 사이). */
     private int transposeRowY, transposeTextX;
@@ -269,6 +271,8 @@ public class MusixMenuScreen extends Screen {
         int helpColor;
         if (conflictActive) {
             if (conflictIndex == CONFLICT_MENU_KEY)      help = "⚠ 메뉴 키와 충돌 — 변경 거부됨";
+            else if (conflictIndex == CONFLICT_OTHER_TAB)
+                help = "⚠ 다른 탭의 '" + conflictOtherName + "' 이(가) 이미 사용 중";
             else if (conflictIndex >= 0 && conflictIndex < notes.size())
                 help = "⚠ '" + notes.get(conflictIndex).mapping().note + "' 이미 사용 중";
             else help = "⚠ 키 충돌";
@@ -460,6 +464,17 @@ public class MusixMenuScreen extends Screen {
             conflictUntil = System.currentTimeMillis() + CONFLICT_FLASH_MS;
             return true;
         }
+        // v5.7.0: 음량 키는 모든 악기에서 음보다 먼저 처리되므로, 겹치면 그 음이 조용히 안 울린다.
+        boolean volumeTab = MusixConfig.PRESET_VOLUME.equals(currentPreset());
+        for (String other : MusixConfig.ALL_PRESETS) {
+            if (volumeTab == MusixConfig.PRESET_VOLUME.equals(other)) continue;
+            int idx = KeyBindings.findNoteIndexByKey(other, keyCode, scanCode, modifiers);
+            if (idx < 0) continue;
+            conflictOtherName = KeyBindings.getNote(other, idx).mapping().note;
+            conflictIndex = CONFLICT_OTHER_TAB;
+            conflictUntil = System.currentTimeMillis() + CONFLICT_FLASH_MS;
+            return true;
+        }
         // v4.2.0: 자기 음의 반대 칸과 충돌 거부 (같은 음 메인=보조 동일 키 방지)
         KeyBindings.NoteEntry self = KeyBindings.getNote(currentPreset(), ownIndex);
         if (self != null) {
@@ -483,7 +498,7 @@ public class MusixMenuScreen extends Screen {
             note.setSecondaryKey(InputUtil.UNKNOWN_KEY, 0);
             return;
         }
-        String defaultTk = MusixConfig.lookupDefaultKeyForSlot(note.mapping().preset, note.mapping().slot);
+        String defaultTk = MusixConfig.lookupDefaultKey(note.mapping().preset, note.mapping().note);
         if (defaultTk == null) return;
         InputUtil.Key defaultKey;
         try {
@@ -491,7 +506,7 @@ public class MusixMenuScreen extends Screen {
         } catch (IllegalArgumentException e) { return; }
         int kc = defaultKey.getCategory() == InputUtil.Type.KEYSYM ? defaultKey.getCode() : GLFW.GLFW_KEY_UNKNOWN;
         int sc = defaultKey.getCategory() == InputUtil.Type.SCANCODE ? defaultKey.getCode() : 0;
-        int defaultMods = MusixConfig.lookupDefaultModifierForSlot(note.mapping().preset, note.mapping().slot);
+        int defaultMods = MusixConfig.lookupDefaultModifier(note.mapping().preset, note.mapping().note);
         if (hasConflict(index, kc, sc, defaultMods)) return;
         note.setKey(defaultKey, defaultMods); // v4.2.0: 메인 키만 복원 (보조 키 보존)
     }

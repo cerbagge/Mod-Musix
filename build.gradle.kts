@@ -57,7 +57,7 @@ tasks.processResources {
         stonecutter.eval(mcVersion, "=1.20.1") -> ">=1.20 <=1.20.1"
         stonecutter.eval(mcVersion, "=1.20.4") -> ">=1.20.2 <=1.20.4"
         stonecutter.eval(mcVersion, "=1.20.6") -> ">=1.20.5 <=1.20.6"
-        stonecutter.eval(mcVersion, "=1.21.1") -> ">=1.21"
+        stonecutter.eval(mcVersion, "=1.21.1") -> ">=1.21 <=1.21.5"
         else -> ">=1.20.2"
     }
 

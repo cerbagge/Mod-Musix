@@ -337,21 +337,25 @@ public class MusixConfig {
         MusixDatabase.get().setSetting("presetMatch." + preset, match);
     }
 
-    public static String lookupDefaultKeyForSlot(String preset, int slot) {
+    /**
+     * v5.7.0: 슬롯이 아니라 음 이름으로 찾는다. 자동 매핑 후에는 실제 슬롯이 기본 슬롯과 달라서
+     * (예: C4 가 20 이 아닌 21) 슬롯으로 찾으면 옆 음의 키가 복원됐다.
+     */
+    public static String lookupDefaultKey(String preset, String note) {
         Object[][] table = DEFAULT_PRESETS.get(preset);
         if (table == null) return null;
         for (Object[] d : table) {
-            if ((int) d[1] == slot) return osAdjustKey((String) d[2]);
+            if (d[0].equals(note)) return osAdjustKey((String) d[2]);
         }
         return null;
     }
 
     /** v3.11.0: DEFAULT_PRESETS 의 4번째 필드(modifiers). 없으면 0. */
-    public static int lookupDefaultModifierForSlot(String preset, int slot) {
+    public static int lookupDefaultModifier(String preset, String note) {
         Object[][] table = DEFAULT_PRESETS.get(preset);
         if (table == null) return 0;
         for (Object[] d : table) {
-            if ((int) d[1] == slot) return d.length > 3 ? (int) d[3] : 0;
+            if (d[0].equals(note)) return d.length > 3 ? (int) d[3] : 0;
         }
         return 0;
     }
@@ -377,7 +381,7 @@ public class MusixConfig {
     }
 
     public void resetSettingsToDefaults() {
-        setContainerPrefix("음악");
+        setContainerPrefix("악기");
         setClickButton(0);
         setClickAction("PICKUP");
         setDebugMode(false);
@@ -450,15 +454,27 @@ public class MusixConfig {
         Object[][] table = DEFAULT_PRESETS.get(preset);
         if (table == null) return;
         Set<String> existingNotes = new HashSet<>();
+        Set<Integer> usedSlots = new HashSet<>();
         for (MusixDatabase.MappingRow r : db.getAllMappings(preset)) {
             existingNotes.add(r.note());
+            usedSlots.add(r.slot());
         }
         int added = 0;
         for (Object[] d : table) {
             String note = (String) d[0];
             if (existingNotes.contains(note)) continue;
+            int slot = (int) d[1];
+            if (usedSlots.contains(slot)) {
+                // v5.7.0: 그 자리에 다른 음이 있으면 덮어쓰지 않는다. 클릭이 거부되는 차단 슬롯에
+                // 임시로 넣어두면 다음 자동 매핑 때 제자리를 찾는다. (volume 의 slot 은 동작 ID 라 제외)
+                if (PRESET_VOLUME.equals(preset)) continue;
+                slot = -1;
+                for (int b : BLOCKED_SLOTS) if (!usedSlots.contains(b)) { slot = b; break; }
+                if (slot < 0) continue;
+            }
+            usedSlots.add(slot);
             int mods = d.length > 3 ? (int) d[3] : 0;
-            db.upsertMapping(preset, (int) d[1], note, (String) d[2], mods);
+            db.upsertMapping(preset, slot, note, (String) d[2], mods);
             added++;
         }
         if (added > 0) LOG.info("[Musix] preset '{}' 신규 {}음 추가 (총 {}음 default)", preset, added, table.length);

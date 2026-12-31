@@ -23,12 +23,15 @@ public final class MusixDatabase {
     private static final Logger LOG = LoggerFactory.getLogger("musix/db");
     private static MusixDatabase INSTANCE;
 
-    private final JdbcDataSource ds;
+    /** H2 ErrorCode.DATABASE_ALREADY_OPEN_1 — 다른 프로세스가 DB 파일을 사용 중. */
+    private static final int H2_DATABASE_ALREADY_OPEN = 90020;
 
-    private MusixDatabase(Path dbFile) {
+    private final JdbcDataSource ds;
+    private boolean lockedByOther = false;
+
+    private MusixDatabase(String location) {
         ds = new JdbcDataSource();
-        String url = "jdbc:h2:file:" + dbFile.toAbsolutePath().toString().replace('\\', '/')
-                + ";DB_CLOSE_DELAY=-1;MODE=PostgreSQL;CASE_INSENSITIVE_IDENTIFIERS=TRUE";
+        String url = "jdbc:h2:" + location + ";DB_CLOSE_DELAY=-1;MODE=PostgreSQL;CASE_INSENSITIVE_IDENTIFIERS=TRUE";
         ds.setURL(url);
         ds.setUser("musix");
         ds.setPassword("");
@@ -38,11 +41,18 @@ public final class MusixDatabase {
         if (INSTANCE == null) {
             Path configDir = FabricLoader.getInstance().getConfigDir();
             try { Files.createDirectories(configDir); } catch (Exception ignored) {}
-            Path dbBase = configDir.resolve("musix-data");
-            INSTANCE = new MusixDatabase(dbBase);
+            String dbFile = "file:" + configDir.resolve("musix-data").toAbsolutePath().toString().replace('\\', '/');
+            INSTANCE = new MusixDatabase(dbFile);
             if (!INSTANCE.init()) {
-                quarantineCorruptedDb(configDir);
-                INSTANCE = new MusixDatabase(dbBase);
+                if (INSTANCE.lockedByOther) {
+                    // v5.7.0: 클라이언트를 2개 켠 경우 — 손상이 아니므로 격리하면 안 된다.
+                    // 이번 실행은 기본값으로 메모리에서만 동작한다 (설정 저장 안 됨).
+                    LOG.warn("[Musix] 다른 클라이언트가 DB 사용 중 — 이번 실행의 설정은 저장되지 않습니다");
+                    INSTANCE = new MusixDatabase("mem:musix");
+                } else {
+                    quarantineCorruptedDb(configDir);
+                    INSTANCE = new MusixDatabase(dbFile);
+                }
                 if (!INSTANCE.init()) LOG.error("[Musix] DB 재초기화 실패");
             }
         }
@@ -85,6 +95,7 @@ public final class MusixDatabase {
             migrateAddColumnIfMissing(s, "mappings", "modifiers2", "INT NOT NULL DEFAULT 0");
             return true;
         } catch (SQLException e) {
+            lockedByOther = e.getErrorCode() == H2_DATABASE_ALREADY_OPEN;
             LOG.error("[Musix] DB init 실패: {}", e.getMessage());
             return false;
         }
@@ -185,7 +196,8 @@ public final class MusixDatabase {
         } catch (SQLException e) {}
     }
 
-    public void replaceMappings(String preset, List<MappingRow> rows) {
+    /** @return 저장 성공 여부. 실패하면 기존 매핑이 그대로 남는다. */
+    public boolean replaceMappings(String preset, List<MappingRow> rows) {
         try (Connection c = conn()) {
             c.setAutoCommit(false);
             try (PreparedStatement del = c.prepareStatement("DELETE FROM mappings WHERE preset = ?")) {
@@ -206,7 +218,11 @@ public final class MusixDatabase {
                 }
             }
             c.commit();
-        } catch (SQLException e) { LOG.error("[Musix] replaceMappings 실패: {}", e.getMessage()); }
+            return true;
+        } catch (SQLException e) {
+            LOG.error("[Musix] replaceMappings 실패: {}", e.getMessage());
+            return false;
+        }
     }
 
     public int mappingCount() {

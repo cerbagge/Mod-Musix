@@ -322,9 +322,9 @@ public final class KeyBindings {
 
     public static void resetNote(NoteEntry note) {
         if (note == null) return;
-        String defaultKey = MusixConfig.lookupDefaultKeyForSlot(note.mapping().preset, note.mapping().slot);
+        String defaultKey = MusixConfig.lookupDefaultKey(note.mapping().preset, note.mapping().note);
         if (defaultKey == null) return;
-        int defaultMods = MusixConfig.lookupDefaultModifierForSlot(note.mapping().preset, note.mapping().slot);
+        int defaultMods = MusixConfig.lookupDefaultModifier(note.mapping().preset, note.mapping().note);
         note.setKey(parseKey(defaultKey), defaultMods);
         note.setSecondaryKey(InputUtil.UNKNOWN_KEY, 0); // v4.2.0: 전체 초기화 시 보조 키 해제
     }
@@ -364,6 +364,9 @@ public final class KeyBindings {
         LOG.info("[Musix] '{}' 자동 매핑 완료 ({}음)", preset, needed);
         return new AutoMapResult(true, "'" + preset + "' " + needed + "음 자동 매핑");
     }
+
+    /** v5.7.0: 자동 매핑 결과가 기존 매핑과 같을 때의 메시지 (저장/백업/알림 생략). */
+    public static final String UNCHANGED_MESSAGE = "이미 정렬됨 — 변경 없음";
 
     /**
      * v3.8.0: 슬롯 아이템 이름으로 자동 매핑.
@@ -411,6 +414,14 @@ public final class KeyBindings {
                             + " 만 일치 (악기 상자가 아닌 듯)",
                     resolved.size(), notes.size());
         }
+
+        // v5.7.0: 이미 정렬된 상자면 아무것도 쓰지 않는다. 상자를 열 때마다 백업을 덮어쓰면
+        // 매핑이 바뀐 뒤 상자를 한 번 더 여는 것만으로 되돌리기용 백업이 사라진다.
+        boolean unchanged = true;
+        for (Map.Entry<NoteEntry, Integer> e : resolved.entrySet()) {
+            if (e.getKey().mapping().slot != e.getValue()) { unchanged = false; break; }
+        }
+        if (unchanged) return new AutoMapResult(true, UNCHANGED_MESSAGE);
 
         // v5.5.0: 3단계 — 덮어쓰기 직전 스냅샷 (되돌리기용)
         MappingSlots.saveAutoBackup(MusixClient.config());

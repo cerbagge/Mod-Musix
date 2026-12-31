@@ -12,7 +12,9 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Util;
 
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * v3.10.0: 매핑 슬롯 관리 화면.
@@ -37,6 +39,8 @@ public class MusixSlotsScreen extends Screen {
     private ButtonWidget saveBtn;
     private List<String> slotNames;
     private List<Path> importFiles;
+    /** v5.7.0: 슬롯 이름 → 저장 시각. 매 프레임 파일을 읽지 않도록 목록 갱신 때만 채운다. */
+    private final Map<String, String> savedAtByName = new HashMap<>();
 
     private int listX, listY, listW, listH;
     private int importY;
@@ -53,8 +57,7 @@ public class MusixSlotsScreen extends Screen {
 
     @Override
     protected void init() {
-        slotNames = MappingSlots.listNames();
-        importFiles = MappingSlots.findImportableFiles();
+        refreshLists();
 
         int cx = this.width / 2;
         // 상단 입력 + 저장 버튼
@@ -98,6 +101,8 @@ public class MusixSlotsScreen extends Screen {
 
     private void refreshLists() {
         slotNames = MappingSlots.listNames();
+        savedAtByName.clear();
+        for (String n : slotNames) savedAtByName.put(n, MappingSlots.savedAt(n));
         importFiles = MappingSlots.findImportableFiles();
     }
 
@@ -144,7 +149,7 @@ public class MusixSlotsScreen extends Screen {
             // 자동: 파일명에서 musix-export- 접두사 제거 + .json 제거
             String n = file.getFileName().toString().replaceFirst("\\.json$", "");
             if (n.startsWith("musix-export-")) n = n.substring("musix-export-".length());
-            slotName = n;
+            slotName = n.length() > 32 ? n.substring(0, 32) : n; // 이름 상한 (isValidName)
         }
         if (!MappingSlots.isValidName(slotName)) {
             flash("✗ 슬롯 이름이 유효하지 않음", false);
@@ -195,6 +200,7 @@ public class MusixSlotsScreen extends Screen {
         int rowY = contentY - (int) scroll;
         int maxRows = contentH / ROW_HEIGHT;
 
+        context.enableScissor(listX + 1, contentY - 1, listX + listW - 1, contentY + contentH);
         // === 저장된 슬롯 ===
         for (int i = 0; i < slotNames.size(); i++) {
             int y = rowY + i * ROW_HEIGHT;
@@ -219,6 +225,8 @@ public class MusixSlotsScreen extends Screen {
                     listX + 8, importY, COLOR_DIM);
         }
 
+        context.disableScissor();
+
         // 플래시 메시지
         if (flashMessage != null && System.currentTimeMillis() < flashUntil) {
             context.drawCenteredTextWithShadow(tr, flashMessage, cx, this.height - 42,
@@ -234,7 +242,7 @@ public class MusixSlotsScreen extends Screen {
         if (hover) ctx.fill(listX + 4, y - 1, listX + listW - 4, y + ROW_HEIGHT - 1, 0x33FFFFFF);
 
         ctx.drawTextWithShadow(tr, name, listX + 8, y + 2, COLOR_VALUE);
-        String savedAt = MappingSlots.savedAt(name);
+        String savedAt = savedAtByName.getOrDefault(name, "");
         if (!savedAt.isEmpty() && savedAt.length() >= 19) {
             ctx.drawTextWithShadow(tr, savedAt.substring(0, 19).replace('T', ' '),
                     listX + 130, y + 2, COLOR_DIM);
@@ -266,6 +274,8 @@ public class MusixSlotsScreen extends Screen {
 
         int contentY = listY + 32;
         int rowY = contentY - (int) scroll;
+        // v5.7.0: 스크롤로 목록 밖에 나간 (안 보이는) 행의 [삭제] 등이 눌리지 않게 한다
+        if (mouseY < contentY - 1 || mouseY >= contentY + listH - 38) return false;
 
         // 저장된 슬롯 행 클릭
         for (int i = 0; i < slotNames.size(); i++) {

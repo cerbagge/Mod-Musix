@@ -118,7 +118,7 @@ public final class MappingSlots {
         try {
             String json = Files.readString(file);
             JsonObject root = JsonParser.parseString(json).getAsJsonObject();
-            applyJsonToDatabase(root);
+            if (!applyJsonToDatabase(root)) return false;
             LOG.info("[Musix] 매핑 슬롯 불러옴: '{}'", name);
             return true;
         } catch (Exception e) {
@@ -229,7 +229,8 @@ public final class MappingSlots {
         return root;
     }
 
-    private static void applyJsonToDatabase(JsonObject root) {
+    /** @return 모든 preset 이 저장됐으면 true (슬롯 번호가 중복된 파일 등은 false). */
+    private static boolean applyJsonToDatabase(JsonObject root) {
         MusixDatabase db = MusixDatabase.get();
         // 설정 복원 (있는 키만)
         if (root.has("containerPrefix"))
@@ -239,7 +240,8 @@ public final class MappingSlots {
         if (root.has("clickAction"))
             db.setSetting("clickAction", root.get("clickAction").getAsString());
 
-        if (!root.has("presets")) return;
+        if (!root.has("presets")) return true;
+        boolean ok = true;
         JsonObject presets = root.getAsJsonObject("presets");
         for (String preset : presets.keySet()) {
             JsonElement el = presets.get(preset);
@@ -270,8 +272,9 @@ public final class MappingSlots {
                 LOG.warn("[Musix] preset '{}': 범위 밖 슬롯 {}개 거부 (허용 0~{})",
                         preset, rejected, MusixConfig.maxSlotFor(preset));
             }
-            if (!rows.isEmpty()) db.replaceMappings(preset, rows);
+            if (!rows.isEmpty()) ok &= db.replaceMappings(preset, rows);
         }
+        return ok;
     }
 
     public static boolean isValidName(String name) {
