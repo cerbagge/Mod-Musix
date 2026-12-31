@@ -200,6 +200,12 @@ public class MusixConfig {
     public int transposeSemitones;
     /** v5.2.0: 이조 후 F#2~F#6 범위를 벗어난 음을 옥타브 단위로 접어 재생 (기본 ON). */
     public boolean octaveFold = true;
+    /** v5.8.0: 범위 밖 MIDI 음을 그냥 무시 (자동 정렬/옥타브 접기보다 우선, 기본 OFF). */
+    public boolean ignoreOutOfRange;
+    /** v5.8.0: MIDI 건반을 누르는 세기에 따라 음량 1~8 조절 (기본 OFF). */
+    public boolean midiVelocity;
+    /** v5.9.0: 악기 상자를 악기 모양 화면으로 표시 (기본 ON). */
+    public boolean skinScreen = true;
     /** v5.6.0: 악기 상자를 열 때 `/instruments 8` 로 음량을 고정할지 (기본 ON). */
     public boolean autoVolumeOnOpen = true;
     /** preset 이름 → 사용자가 정한 표시 이름 (메뉴 표시용). 없으면 preset 이름 그대로. */
@@ -216,6 +222,7 @@ public class MusixConfig {
             migrateLegacyNoteNames(db); // v3.9.1: 옛 placeholder 이름 정리
             for (String p : ALL_PRESETS) ensurePresetExists(db, p);
         }
+        KeyLayouts.ensureActiveExists(db);
 
         MusixConfig config = new MusixConfig();
         config.containerPrefix = db.getSetting("containerPrefix", "악기");
@@ -227,6 +234,9 @@ public class MusixConfig {
         config.midiDeviceName  = db.getSetting("midiDeviceName", "");
         config.transposeSemitones = clampTranspose(parseInt(db.getSetting("transposeSemitones", "0"), 0));
         config.octaveFold      = !"false".equalsIgnoreCase(db.getSetting("octaveFold", "true"));
+        config.ignoreOutOfRange = "true".equalsIgnoreCase(db.getSetting("ignoreOutOfRange", "false"));
+        config.skinScreen      = !"false".equalsIgnoreCase(db.getSetting("skinScreen", "true"));
+        config.midiVelocity    = "true".equalsIgnoreCase(db.getSetting("midiVelocity", "false"));
         config.autoVolumeOnOpen = !"false".equalsIgnoreCase(db.getSetting("autoVolumeOnOpen", "true"));
 
         for (String preset : ALL_PRESETS) {
@@ -323,6 +333,18 @@ public class MusixConfig {
     public void setAutoVolumeOnOpen(boolean enabled) {
         this.autoVolumeOnOpen = enabled;
         MusixDatabase.get().setSetting("autoVolumeOnOpen", Boolean.toString(enabled));
+    }
+    public void setIgnoreOutOfRange(boolean enabled) {
+        this.ignoreOutOfRange = enabled;
+        MusixDatabase.get().setSetting("ignoreOutOfRange", Boolean.toString(enabled));
+    }
+    public void setSkinScreen(boolean enabled) {
+        this.skinScreen = enabled;
+        MusixDatabase.get().setSetting("skinScreen", Boolean.toString(enabled));
+    }
+    public void setMidiVelocity(boolean enabled) {
+        this.midiVelocity = enabled;
+        MusixDatabase.get().setSetting("midiVelocity", Boolean.toString(enabled));
     }
     public void setOctaveFold(boolean enabled) {
         this.octaveFold = enabled;

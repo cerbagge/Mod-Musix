@@ -4,6 +4,8 @@ import com.musix.MusixClient;
 import com.musix.config.LastSeenContainer;
 import com.musix.config.MusixConfig;
 import com.musix.config.MusixStatus;
+import com.musix.gui.InstrumentScreen;
+import com.musix.gui.LayoutPicker;
 import com.musix.gui.MusixMenuScreen;
 import com.musix.mixin.HandledScreenAccessor;
 import com.musix.util.DebugChat;
@@ -53,6 +55,11 @@ public final class KeyHandler {
                 // v5.3.0: GUI 밖 좌/우클릭 = 음량 업/다운
                 ScreenMouseEvents.allowMouseClick(screen).register((scr, mouseX, mouseY, button) ->
                         !handleScreenMouse(client, gcs, mouseX, mouseY, button));
+                // v5.8.0: 악기 상자에서 바로 키 프리셋 선택
+                Text title = gcs.getTitle();
+                if (title != null && MusixClient.config().titleMatchesPrefix(title.getString())) {
+                    LayoutPicker.attach(gcs);
+                }
                 if (screen != lastDumpedScreen) {
                     dumpDelayTicks = 10;
                     lastDumpedScreen = screen;
@@ -63,6 +70,8 @@ public final class KeyHandler {
     }
 
     private static void onTick(MinecraftClient client) {
+        VolumeController.tick(client);
+        InstrumentScreen.swapIfInstrument(client);
         KeyBinding menu = KeyBindings.getMenuBinding();
         if (menu != null) {
             while (menu.wasPressed()) {
@@ -110,40 +119,7 @@ public final class KeyHandler {
             return true;
         }
 
-        GenericContainerScreenHandler handler = screen.getScreenHandler();
-        int syncId = handler.syncId;
-        // v5.4.1: 클릭 대상을 상자 영역으로만 제한한다.
-        // handler.slots.size() 는 플레이어 인벤토리 36칸까지 포함하므로, 매핑이 오염되면
-        // 내 인벤토리 슬롯이 클릭되어 아이템이 이동/유실될 수 있다.
-        int containerSize = handler.getRows() * 9;
-
-        for (KeyBindings.NoteEntry note : KeyBindings.getNotes(preset)) {
-            if (note.matches(key, scancode, effectiveMods)) {
-                // v4.0.3: 키 자동반복 방지
-                if (!KeyBindings.acquireKeyPress(key)) {
-                    return true; // 이미 눌린 키 (auto-repeat) → 무시
-                }
-                int slot = note.mapping().slot;
-                if (slot < 0 || slot >= containerSize) {
-                    if (cfg.debugMode) DebugChat.warn("[KeyHandler] 상자 밖 슬롯 " + slot
-                            + " (상자 크기 " + containerSize + ") — 클릭 거부");
-                    return true;
-                }
-                if (MusixConfig.BLOCKED_SLOTS.contains(slot)) {
-                    if (cfg.debugMode) DebugChat.warn("[KeyHandler] 차단 슬롯 " + slot + " — 클릭 건너뜀");
-                    return true;
-                }
-                ItemStack stack = handler.slots.get(slot).getStack();
-                client.interactionManager.clickSlot(syncId, slot, cfg.clickButton,
-                        parseAction(cfg.clickAction), client.player);
-                MusixStatus.recordNote(note.mapping().note, slot);
-                if (cfg.debugMode) {
-                    String si = stack.isEmpty() ? "빈슬롯" : (stack.getName().getString() + "x" + stack.getCount());
-                    DebugChat.ok("[KeyHandler] " + note.mapping().note + " slot=" + slot + " (" + si + ")");
-                }
-                return true;
-            }
-        }
+        if (playMatchingNotes(client, screen, cfg, preset, key, scancode, effectiveMods)) return true;
         // v3.11.1: 매핑 없는 modifier 조합 (Shift+E 등) 차단 — 인벤토리 닫힘 방지.
         // v3.12.0: Space 조합도 포함.
         int relevant = effectiveMods & KeyBindings.MOD_MASK;
@@ -153,6 +129,50 @@ public final class KeyHandler {
         }
         if (cfg.debugMode) DebugChat.warn("[KeyHandler] 매칭 없음 (preset=" + preset + ")");
         return false;
+    }
+
+    /**
+     * v5.8.0: 이 키에 매핑된 음을 전부 연주한다 (같은 키를 여러 음에 지정하면 화음).
+     * @return 매핑된 음이 하나라도 있으면 true (자동반복이나 클릭 거부여도 키는 소비한다)
+     */
+    public static boolean playMatchingNotes(MinecraftClient client, GenericContainerScreen screen,
+                                            MusixConfig cfg, String preset,
+                                            int key, int scancode, int mods) {
+        List<KeyBindings.NoteEntry> matched = new ArrayList<>();
+        for (KeyBindings.NoteEntry note : KeyBindings.getNotes(preset)) {
+            if (note.matches(key, scancode, mods)) matched.add(note);
+        }
+        if (matched.isEmpty()) return false;
+        // v4.0.3: 키 자동반복 방지
+        if (!KeyBindings.acquireKeyPress(key)) return true;
+
+        for (KeyBindings.NoteEntry note : matched) clickNote(client, screen, cfg, note);
+        return true;
+    }
+
+    /** 음 하나의 슬롯을 클릭한다. 상자 밖/차단 슬롯이면 무시. */
+    public static void clickNote(MinecraftClient client, GenericContainerScreen screen,
+                                 MusixConfig cfg, KeyBindings.NoteEntry note) {
+        GenericContainerScreenHandler handler = screen.getScreenHandler();
+        // v5.4.1: 클릭 대상을 상자 영역으로만 제한한다.
+        // handler.slots.size() 는 플레이어 인벤토리 36칸까지 포함하므로, 매핑이 오염되면
+        // 내 인벤토리 슬롯이 클릭되어 아이템이 이동/유실될 수 있다.
+        int containerSize = handler.getRows() * 9;
+        int slot = note.mapping().slot;
+        if (slot < 0 || slot >= containerSize || MusixConfig.BLOCKED_SLOTS.contains(slot)) {
+            if (cfg.debugMode) DebugChat.warn("[KeyHandler] 상자 밖/차단 슬롯 " + slot
+                    + " (상자 크기 " + containerSize + ") — 클릭 거부");
+            return;
+        }
+        ItemStack stack = handler.slots.get(slot).getStack();
+        VolumeController.beforeNoteClick(screen);
+        client.interactionManager.clickSlot(handler.syncId, slot, cfg.clickButton,
+                parseAction(cfg.clickAction), client.player);
+        MusixStatus.recordNote(note.mapping().note, slot);
+        if (cfg.debugMode) {
+            String si = stack.isEmpty() ? "빈슬롯" : (stack.getName().getString() + "x" + stack.getCount());
+            DebugChat.ok("[KeyHandler] " + note.mapping().note + " slot=" + slot + " (" + si + ")");
+        }
     }
 
     /** v5.3.0: volume preset 에서 매칭되는 동작 ID(slot) 를 반환. 없으면 -1. */
@@ -184,7 +204,9 @@ public final class KeyHandler {
         int gh = acc.musix$getBackgroundHeight();
         boolean insideGui = mouseX >= gx && mouseX < gx + gw
                 && mouseY >= gy && mouseY < gy + gh;
+        if (screen instanceof InstrumentScreen) return false; // v5.9.0: 자체 화면이 직접 처리
         if (insideGui) return false; // GUI 안쪽은 평소대로 슬롯 클릭
+        if (screen.hoveredElement(mouseX, mouseY).isPresent()) return false; // v5.8.0: 프리셋 버튼 클릭은 음량과 무관
 
         VolumeController.notePassiveOutsideClick(button);
         if (cfg.debugMode) {
@@ -233,7 +255,8 @@ public final class KeyHandler {
 
         // v5.3.0: 서버 음량을 알 수 없으므로 악기 상자를 열 때마다 기본값으로 맞춘다
         // v5.6.0: 고급 설정에서 끌 수 있다 (직접 음량을 관리하고 싶은 경우)
-        if (cfg.autoVolumeOnOpen) {
+        // v5.8.0: 건반 세기 조절은 현재 음량을 알아야 하므로 켜져 있으면 항상 맞춘다
+        if (cfg.autoVolumeOnOpen || (cfg.midiEnabled && cfg.midiVelocity)) {
             VolumeController.syncOnContainerOpen();
         }
 

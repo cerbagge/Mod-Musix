@@ -4,7 +4,7 @@
 ![Minecraft](https://img.shields.io/badge/Minecraft-1.20.1--1.21.5-brightgreen)
 ![Fabric](https://img.shields.io/badge/Loader-Fabric-orange)
 ![Client](https://img.shields.io/badge/Side-Client%20only-blue)
-![Version](https://img.shields.io/badge/Version-v5.7.0-blueviolet)
+![Version](https://img.shields.io/badge/Version-v5.9.0-blueviolet)
 
 **🌐 언어**: [English](README.md) · **한국어** (이 페이지) · [Modrinth 소개글](MODRINTH.md)
 
@@ -28,7 +28,10 @@ PlanetEarth 서버의 상자 GUI 기반 악기 (`악기 - 하프`, `악기 - 베
 - **Space + 키 조합 modifier** *(v3.12.0)* — 흰건반은 키 단독, 검은건반은 `Space + 같은 키`
 - **인게임 키 재설정** — 좌클릭 변경, 우클릭 미설정, ESC 기본값
 - **조합키 10종** *(v5.3.0)* — `Shift` `Ctrl` `Alt` `Win` `Space` `Tab` `CapsLock` `Enter` `\` `Backspace`
-- **충돌 검사** + 빨간 강조 (중복 키 거부)
+- **악기 스킨** *(v5.9.0)* — 악기 상자가 픽셀 아트 악기 화면으로 열리고 마우스로도 연주 가능 (멜로디 13종 + 드럼). 고급 설정에서 토글. 1.21.2 이상은 기본 상자로 표시
+- **같은 키 여러 음** *(v5.8.0)* — 한 키를 여러 음에 지정하면 함께 재생. 메뉴 키 / 음량 키와 겹치면 거부
+- **키 프리셋** *(v5.8.0)* — 왼쪽 메뉴의 키 프리셋에서 이름을 붙여 만들고, 악기 화면 상단에서 전환 (마지막 사용 프리셋 유지)
+- **건반 세기로 음량 / 범위 밖 음 무시** *(v5.8.0)* — 고급 설정에서 토글 (기본 OFF)
 - **키 자동 반복 방지** *(v4.0.3)* — 꾹 눌러도 1번만 클릭
 - **음별 사용 횟수** (× N) 매핑 표 우측에 표시
 - **preset 탭** (공통 / 드럼 / 통합 설정)
@@ -65,9 +68,9 @@ PlanetEarth 서버의 상자 GUI 기반 악기 (`악기 - 하프`, `악기 - 베
 
 12 음 / 4 행. 상자 열림 시 아이템 이름 매칭으로 슬롯 자동 정렬.
 
-- `1 2 3` → 베이스 낮은음 / 중간음 / 높은음
-- `Q W E` → 하이햇 낮은음 / 중간음 / 높은음
-- `A S D` → 스네어 낮은음 / 중간음 / 높은음
+- `1 2 3` → 낮은음 베이스 / 하이햇 / 스네어
+- `Q W E` → 중간음 베이스 / 하이햇 / 스네어
+- `A S D` → 높은음 베이스 / 하이햇 / 스네어
 - `Z X C` → 심벌 낮은음 / 중간음 / 높은음
 
 차단 슬롯 (매핑 X): `6, 19, 45, 53` — 서버 GUI 네비게이션 슬롯

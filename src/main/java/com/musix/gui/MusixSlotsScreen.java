@@ -22,19 +22,18 @@ import java.util.Map;
  * - 저장된 슬롯 목록 → 불러오기/내보내기/삭제
  * - config 폴더의 외부 export JSON → import
  */
-public class MusixSlotsScreen extends Screen {
-    private static final int COLOR_TITLE  = 0xFFFFFFFF;
-    private static final int COLOR_HEADER = 0xFF88CCFF;
-    private static final int COLOR_LABEL  = 0xFFFFAA00;
-    private static final int COLOR_VALUE  = 0xFFFFFFFF;
-    private static final int COLOR_DIM    = 0xFFAAAAAA;
-    private static final int COLOR_OK     = 0xFF55FF55;
-    private static final int COLOR_WARN   = 0xFFFF5555;
-    private static final int COLOR_BG     = 0x88222222;
-    private static final int COLOR_BORDER = 0x88888888;
-    private static final int ROW_HEIGHT   = 14;
+public class MusixSlotsScreen extends MusixScreen {
+    private static final int COLOR_TITLE  = MusixTheme.TEXT;
+    private static final int COLOR_HEADER = MusixTheme.ACCENT;
+    private static final int COLOR_VALUE  = MusixTheme.TEXT;
+    private static final int COLOR_DIM    = MusixTheme.MUTED;
+    private static final int COLOR_OK     = MusixTheme.OK;
+    private static final int COLOR_WARN   = MusixTheme.DANGER;
+    private static final int ROW_HEIGHT   = 24;
+    private static final int LIST_TOP     = 20;
+    /** 행 오른쪽 끝에서 각 작업 버튼까지의 거리. */
+    private static final int LOAD_X = 156, EXPORT_X = 100, DELETE_X = 44;
 
-    private final Screen parent;
     private TextFieldWidget nameField;
     private ButtonWidget saveBtn;
     private List<String> slotNames;
@@ -51,52 +50,30 @@ public class MusixSlotsScreen extends Screen {
     private boolean flashSuccess = true;
 
     public MusixSlotsScreen(Screen parent) {
-        super(Text.literal("Musix 매핑 슬롯"));
-        this.parent = parent;
+        super(Text.literal("Musix 매핑 슬롯"), parent);
     }
 
     @Override
-    protected void init() {
+    protected void initContent() {
         refreshLists();
 
-        int cx = this.width / 2;
         // 상단 입력 + 저장 버튼
-        int topY = 44;
-        int fieldW = 200, btnW = 80, gap = 6;
-        int totalW = fieldW + gap + btnW;
-        int startX = cx - totalW / 2;
+        int topY = CONTENT_Y, btnW = 50, startX = contentX(), fieldW = contentW() - btnW - 6, gap = 6;
 
-        nameField = new TextFieldWidget(this.textRenderer, startX, topY, fieldW, 18,
-                Text.literal("슬롯 이름"));
-        nameField.setMaxLength(32);
-        nameField.setPlaceholder(Text.literal("슬롯 이름 (한글 가능)"));
+        nameField = nameField(startX, topY, fieldW, "슬롯 이름 (한글 가능)");
         this.addDrawableChild(nameField);
 
-        saveBtn = ButtonWidget.builder(Text.literal("저장"),
+        saveBtn = MusixButton.create(Text.literal("저장"),
                 btn -> doSave()
-        ).dimensions(startX + fieldW + gap, topY, btnW, 18).build();
+        ).dimensions(startX + fieldW + gap, topY, btnW, 20).build();
         this.addDrawableChild(saveBtn);
 
-        // 하단 버튼들
-        int by = this.height - 28;
-        int btnW2 = 120, gap2 = 6;
-        int totalW2 = btnW2 * 3 + gap2 * 2;
-        int startX2 = (this.width - totalW2) / 2;
-
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("슬롯 폴더 열기"),
+        this.addDrawableChild(MusixButton.create(Text.literal("폴더 열기"),
                 //? if >=1.20.2 {
                 btn -> Util.getOperatingSystem().open(MappingSlots.slotDir().toUri())
                 //?} else
                 /*btn -> Util.getOperatingSystem().open(MappingSlots.slotDir().toFile())*/
-        ).dimensions(startX2, by, btnW2, 20).build());
-
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("← 고급 설정으로"),
-                btn -> { if (this.client != null) this.client.setScreen(this.parent); }
-        ).dimensions(startX2 + btnW2 + gap2, by, btnW2, 20).build());
-
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("닫기"),
-                btn -> this.close()
-        ).dimensions(startX2 + (btnW2 + gap2) * 2, by, btnW2, 20).build());
+        ).dimensions(contentX() + contentW() - 60, 9, 60, 16).build());
     }
 
     private void refreshLists() {
@@ -161,46 +138,29 @@ public class MusixSlotsScreen extends Screen {
     }
 
     @Override
-    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        // v5.0.0: 1.20.2+ 는 super.render 가 배경+위젯 / 1.20.1 은 renderBackground 후 super.render
-        //? if >=1.20.2 {
-        super.render(context, mouseX, mouseY, delta);
-        //?} else {
-        /*this.renderBackground(context);
-        super.render(context, mouseX, mouseY, delta);*/
-        //?}
+    protected void renderContent(DrawContext context, int mouseX, int mouseY) {
         TextRenderer tr = this.textRenderer;
-        int cx = this.width / 2;
-
-        context.drawCenteredTextWithShadow(tr, "♪ Musix 매핑 슬롯 관리 ♪", cx, 12, COLOR_TITLE);
-        context.drawCenteredTextWithShadow(tr,
-                "현재 매핑을 이름으로 저장하거나, 저장된 매핑을 불러올 수 있습니다",
-                cx, 24, COLOR_DIM);
+        boolean flashing = flashMessage != null && System.currentTimeMillis() < flashUntil;
+        header(context, "매핑 슬롯", "키와 슬롯 위치를 통째로 저장하고 불러옵니다",
+                flashing ? flashMessage : null, flashSuccess ? COLOR_OK : COLOR_WARN);
 
         // 슬롯 목록 박스
-        listX = 40;
-        listY = 70;
-        listW = this.width - 80;
-        listH = this.height - 70 - 60; // 상단 + 하단 버튼 영역 빼고
+        listX = contentX();
+        listY = CONTENT_Y + 26;
+        listW = contentW();
+        listH = contentBottom() - listY;
 
-        context.fill(listX, listY, listX + listW, listY + listH, COLOR_BG);
-        drawBorder(context, listX, listY, listW, listH);
+        MusixTheme.panel(context, listX, listY, listW, listH);
 
         // 헤더
-        context.drawTextWithShadow(tr, "▣ 저장된 슬롯 (" + slotNames.size() + ")",
-                listX + 8, listY + 6, COLOR_HEADER);
-        context.drawTextWithShadow(tr, "이름 / 시각",
-                listX + 8, listY + 18, COLOR_DIM);
-        context.drawTextWithShadow(tr, "작업",
-                listX + listW - 200, listY + 18, COLOR_DIM);
-
+        context.drawText(tr, "저장된 슬롯 (" + slotNames.size() + ")",
+                listX + 8, listY + 6, COLOR_HEADER, false);
         // 슬롯 목록 + import 목록
-        int contentY = listY + 32;
-        int contentH = listH - 38;
+        int contentY = listY + LIST_TOP;
+        int contentH = listH - LIST_TOP - 4;
         int rowY = contentY - (int) scroll;
-        int maxRows = contentH / ROW_HEIGHT;
 
-        context.enableScissor(listX + 1, contentY - 1, listX + listW - 1, contentY + contentH);
+        MusixTheme.scissor(context, listX + 1, contentY - 1, listX + listW - 1, contentY + contentH);
         // === 저장된 슬롯 ===
         for (int i = 0; i < slotNames.size(); i++) {
             int y = rowY + i * ROW_HEIGHT;
@@ -211,8 +171,8 @@ public class MusixSlotsScreen extends Screen {
         // === Import 가능 파일 (저장된 슬롯 다음에 한 줄 간격) ===
         importY = rowY + slotNames.size() * ROW_HEIGHT + 6;
         if (!importFiles.isEmpty()) {
-            context.drawTextWithShadow(tr, "▣ Import (config 폴더의 export 파일)",
-                    listX + 8, importY, COLOR_HEADER);
+            context.drawText(tr, "가져오기 (설정 폴더의 export 파일)",
+                    listX + 8, importY, COLOR_HEADER, false);
             importY += 12;
             for (int i = 0; i < importFiles.size(); i++) {
                 int y = importY + i * ROW_HEIGHT;
@@ -220,18 +180,13 @@ public class MusixSlotsScreen extends Screen {
                 renderImportRow(context, tr, importFiles.get(i), y, mouseX, mouseY);
             }
         } else {
-            context.drawTextWithShadow(tr,
-                    "Import 가능한 musix-export-*.json 파일이 config 폴더에 없습니다.",
-                    listX + 8, importY, COLOR_DIM);
+            context.drawText(tr,
+                    MusixTheme.fit(tr, "가져올 musix-export-*.json 파일이 설정 폴더에 없습니다", listW - 16),
+                    listX + 8, importY, COLOR_DIM, false);
         }
 
         context.disableScissor();
 
-        // 플래시 메시지
-        if (flashMessage != null && System.currentTimeMillis() < flashUntil) {
-            context.drawCenteredTextWithShadow(tr, flashMessage, cx, this.height - 42,
-                    flashSuccess ? COLOR_OK : COLOR_WARN);
-        }
     }
 
     private void renderSlotRow(DrawContext ctx, TextRenderer tr, String name, int y,
@@ -241,17 +196,16 @@ public class MusixSlotsScreen extends Screen {
                 && mouseX >= listX + 4 && mouseX < listX + listW - 4;
         if (hover) ctx.fill(listX + 4, y - 1, listX + listW - 4, y + ROW_HEIGHT - 1, 0x33FFFFFF);
 
-        ctx.drawTextWithShadow(tr, name, listX + 8, y + 2, COLOR_VALUE);
         String savedAt = savedAtByName.getOrDefault(name, "");
-        if (!savedAt.isEmpty() && savedAt.length() >= 19) {
-            ctx.drawTextWithShadow(tr, savedAt.substring(0, 19).replace('T', ' '),
-                    listX + 130, y + 2, COLOR_DIM);
+        ctx.drawText(tr, MusixTheme.fit(tr, name, listW - LOAD_X - 14), listX + 8, y + 2, COLOR_VALUE, false);
+        if (savedAt.length() >= 16) {
+            ctx.drawText(tr, savedAt.substring(5, 16).replace('T', ' '), listX + 8, y + 12, COLOR_DIM, false); // MM-dd HH:mm
         }
         // 액션 텍스트 버튼 (오른쪽)
-        int rx = listX + listW - 200;
-        ctx.drawTextWithShadow(tr, "[불러오기]",  rx,        y + 2, COLOR_OK);
-        ctx.drawTextWithShadow(tr, "[내보내기]",  rx + 65,   y + 2, COLOR_HEADER);
-        ctx.drawTextWithShadow(tr, "[삭제]",      rx + 132,  y + 2, COLOR_WARN);
+        int right = listX + listW;
+        MusixTheme.chip(ctx, tr, "불러오기",  right - LOAD_X, y + 7, COLOR_OK);
+        MusixTheme.chip(ctx, tr, "내보내기",  right - EXPORT_X, y + 7, COLOR_HEADER);
+        MusixTheme.chip(ctx, tr, "삭제",      right - DELETE_X, y + 7, COLOR_WARN);
     }
 
     private void renderImportRow(DrawContext ctx, TextRenderer tr, Path file, int y,
@@ -261,36 +215,34 @@ public class MusixSlotsScreen extends Screen {
         if (hover) ctx.fill(listX + 4, y - 1, listX + listW - 4, y + ROW_HEIGHT - 1, 0x33FFFFFF);
 
         String fn = file.getFileName().toString();
-        if (fn.length() > 50) fn = fn.substring(0, 47) + "...";
-        ctx.drawTextWithShadow(tr, fn, listX + 8, y + 2, COLOR_VALUE);
-        int rx = listX + listW - 100;
-        ctx.drawTextWithShadow(tr, "[가져오기]", rx, y + 2, COLOR_OK);
+        ctx.drawText(tr, MusixTheme.fit(tr, fn, listW - 74), listX + 8, y + 7, COLOR_VALUE, false);
+        int rx = listX + listW - 60;
+        MusixTheme.chip(ctx, tr, "가져오기", rx, y + 7, COLOR_OK);
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (super.mouseClicked(mouseX, mouseY, button)) return true;
+    protected boolean contentClicked(double mouseX, double mouseY, int button) {
         if (button != 0) return false;
 
-        int contentY = listY + 32;
+        int contentY = listY + LIST_TOP;
         int rowY = contentY - (int) scroll;
         // v5.7.0: 스크롤로 목록 밖에 나간 (안 보이는) 행의 [삭제] 등이 눌리지 않게 한다
-        if (mouseY < contentY - 1 || mouseY >= contentY + listH - 38) return false;
+        if (mouseY < contentY - 1 || mouseY >= listY + listH - 4) return false;
 
         // 저장된 슬롯 행 클릭
         for (int i = 0; i < slotNames.size(); i++) {
             int y = rowY + i * ROW_HEIGHT;
             if (mouseY < y - 1 || mouseY >= y + ROW_HEIGHT - 1) continue;
-            int rx = listX + listW - 200;
-            if (mouseX >= rx && mouseX < rx + 60) {
+            double fromRight = listX + listW - mouseX;
+            if (fromRight <= LOAD_X && fromRight > EXPORT_X + 4) {
                 doLoad(slotNames.get(i));
                 return true;
             }
-            if (mouseX >= rx + 65 && mouseX < rx + 65 + 65) {
+            if (fromRight <= EXPORT_X && fromRight > DELETE_X + 4) {
                 doExport(slotNames.get(i));
                 return true;
             }
-            if (mouseX >= rx + 132 && mouseX < rx + 132 + 40) {
+            if (fromRight <= DELETE_X && fromRight > 8) {
                 doDelete(slotNames.get(i));
                 return true;
             }
@@ -301,8 +253,8 @@ public class MusixSlotsScreen extends Screen {
         for (int i = 0; i < importFiles.size(); i++) {
             int y = importBaseY + i * ROW_HEIGHT;
             if (mouseY < y - 1 || mouseY >= y + ROW_HEIGHT - 1) continue;
-            int rx = listX + listW - 100;
-            if (mouseX >= rx && mouseX < rx + 80) {
+            int rx = listX + listW - 60;
+            if (mouseX >= rx && mouseX < rx + 52) {
                 doImport(importFiles.get(i));
                 return true;
             }
@@ -311,30 +263,11 @@ public class MusixSlotsScreen extends Screen {
     }
 
     @Override
-    //? if >=1.20.2 {
-    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double amount) {
-    //?} else
-    /*public boolean mouseScrolled(double mouseX, double mouseY, double amount) {*/
+    protected void contentScrolled(double mouseX, double mouseY, double amount) {
         scroll -= amount * 12;
         int totalRows = slotNames.size() + (importFiles.isEmpty() ? 0 : importFiles.size() + 2);
-        double maxScroll = Math.max(0, totalRows * ROW_HEIGHT - (listH - 38));
+        double maxScroll = Math.max(0, totalRows * ROW_HEIGHT - (listH - LIST_TOP - 4));
         if (scroll < 0) scroll = 0;
         if (scroll > maxScroll) scroll = maxScroll;
-        return true;
     }
-
-    private void drawBorder(DrawContext context, int x, int y, int w, int h) {
-        context.fill(x,         y,         x + w,     y + 1,     COLOR_BORDER);
-        context.fill(x,         y + h - 1, x + w,     y + h,     COLOR_BORDER);
-        context.fill(x,         y,         x + 1,     y + h,     COLOR_BORDER);
-        context.fill(x + w - 1, y,         x + w,     y + h,     COLOR_BORDER);
-    }
-
-    @Override
-    public void close() {
-        if (this.client != null) this.client.setScreen(this.parent);
-    }
-
-    @Override
-    public boolean shouldPause() { return false; }
 }

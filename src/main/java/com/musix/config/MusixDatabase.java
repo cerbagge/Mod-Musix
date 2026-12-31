@@ -18,6 +18,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 public final class MusixDatabase {
     private static final Logger LOG = LoggerFactory.getLogger("musix/db");
@@ -93,6 +94,13 @@ public final class MusixDatabase {
             // v4.2.0: 보조 키 컬럼
             migrateAddColumnIfMissing(s, "mappings", "key2_name", "VARCHAR(128) NOT NULL DEFAULT ''");
             migrateAddColumnIfMissing(s, "mappings", "modifiers2", "INT NOT NULL DEFAULT 0");
+            // v5.8.0: 키 프리셋 (KeyLayouts)
+            s.executeUpdate("CREATE TABLE IF NOT EXISTS layouts ("
+                    + "name VARCHAR(32) PRIMARY KEY, last_used BIGINT NOT NULL)");
+            s.executeUpdate("CREATE TABLE IF NOT EXISTS layout_keys ("
+                    + "layout VARCHAR(32) NOT NULL, preset VARCHAR(32) NOT NULL, note VARCHAR(32) NOT NULL, "
+                    + "key_name VARCHAR(128) NOT NULL, modifiers INT NOT NULL, "
+                    + "key2_name VARCHAR(128) NOT NULL, modifiers2 INT NOT NULL)");
             return true;
         } catch (SQLException e) {
             lockedByOther = e.getErrorCode() == H2_DATABASE_ALREADY_OPEN;
@@ -198,29 +206,115 @@ public final class MusixDatabase {
 
     /** @return 저장 성공 여부. 실패하면 기존 매핑이 그대로 남는다. */
     public boolean replaceMappings(String preset, List<MappingRow> rows) {
+        return replaceMappings(Map.of(preset, rows));
+    }
+
+    /** v5.7.1: 여러 preset 을 한 트랜잭션으로 교체 — 하나라도 실패하면 전부 취소된다. */
+    public boolean replaceMappings(Map<String, List<MappingRow>> byPreset) {
         try (Connection c = conn()) {
             c.setAutoCommit(false);
             try (PreparedStatement del = c.prepareStatement("DELETE FROM mappings WHERE preset = ?")) {
-                del.setString(1, preset);
-                del.executeUpdate();
+                for (String preset : byPreset.keySet()) {
+                    del.setString(1, preset);
+                    del.executeUpdate();
+                }
             }
             try (PreparedStatement ps = c.prepareStatement(
                     "INSERT INTO mappings (preset, slot, note, key_name, modifiers, key2_name, modifiers2) VALUES (?, ?, ?, ?, ?, ?, ?)")) {
-                for (MappingRow r : rows) {
-                    ps.setString(1, preset);
-                    ps.setInt(2, r.slot());
-                    ps.setString(3, r.note());
-                    ps.setString(4, r.keyName() == null ? "" : r.keyName());
-                    ps.setInt(5, r.modifiers());
-                    ps.setString(6, r.key2Name() == null ? "" : r.key2Name());
-                    ps.setInt(7, r.modifiers2());
-                    ps.executeUpdate();
+                for (Map.Entry<String, List<MappingRow>> e : byPreset.entrySet()) {
+                    for (MappingRow r : e.getValue()) {
+                        ps.setString(1, e.getKey());
+                        ps.setInt(2, r.slot());
+                        ps.setString(3, r.note());
+                        ps.setString(4, r.keyName() == null ? "" : r.keyName());
+                        ps.setInt(5, r.modifiers());
+                        ps.setString(6, r.key2Name() == null ? "" : r.key2Name());
+                        ps.setInt(7, r.modifiers2());
+                        ps.executeUpdate();
+                    }
                 }
             }
             c.commit();
             return true;
         } catch (SQLException e) {
             LOG.error("[Musix] replaceMappings 실패: {}", e.getMessage());
+            return false;
+        }
+    }
+
+    // === v5.8.0: 키 프리셋 (이름 "" = 기본, layouts 테이블에는 넣지 않는다) ===
+
+    /** 저장된 프리셋 이름 (최근 사용 순). */
+    public List<String> layoutNames() {
+        List<String> list = new ArrayList<>();
+        try (Connection c = conn(); Statement s = c.createStatement();
+             ResultSet rs = s.executeQuery("SELECT name FROM layouts ORDER BY last_used DESC, name")) {
+            while (rs.next()) list.add(rs.getString(1));
+        } catch (SQLException e) { LOG.error("[Musix] 프리셋 목록 조회 실패: {}", e.getMessage()); }
+        return list;
+    }
+
+    /** 현재 키를 from 에 보관하고 to 의 키를 적용한다. to 에 저장된 키가 없으면 현재 키가 남는다. */
+    public boolean switchLayout(String from, String to) {
+        return layoutTransaction(c -> {
+            exec(c, "DELETE FROM layout_keys WHERE layout = ?", from);
+            exec(c, "INSERT INTO layout_keys SELECT CAST(? AS VARCHAR(32)), preset, note, "
+                    + "key_name, modifiers, key2_name, modifiers2 FROM mappings", from);
+            applyLayout(c, to);
+            if (!to.isEmpty()) {
+                try (PreparedStatement ps = c.prepareStatement(
+                        "MERGE INTO layouts (name, last_used) KEY (name) VALUES (?, ?)")) {
+                    ps.setString(1, to);
+                    ps.setLong(2, System.currentTimeMillis());
+                    ps.executeUpdate();
+                }
+            }
+        });
+    }
+
+    /** 현재 키를 보관하지 않고 저장된 프리셋의 키만 적용한다. */
+    public boolean restoreLayout(String name) {
+        return layoutTransaction(c -> applyLayout(c, name));
+    }
+
+    public boolean renameLayout(String oldName, String newName) {
+        return layoutTransaction(c -> {
+            exec(c, "UPDATE layouts SET name = ? WHERE name = ?", newName, oldName);
+            exec(c, "UPDATE layout_keys SET layout = ? WHERE layout = ?", newName, oldName);
+        });
+    }
+
+    public boolean deleteLayout(String name) {
+        return layoutTransaction(c -> {
+            exec(c, "DELETE FROM layouts WHERE name = ?", name);
+            exec(c, "DELETE FROM layout_keys WHERE layout = ?", name);
+        });
+    }
+
+    private static void applyLayout(Connection c, String name) throws SQLException {
+        String match = " FROM layout_keys l WHERE l.layout = ? AND l.preset = m.preset AND l.note = m.note";
+        exec(c, "UPDATE mappings m SET (key_name, modifiers, key2_name, modifiers2) = "
+                + "(SELECT l.key_name, l.modifiers, l.key2_name, l.modifiers2" + match + " LIMIT 1) "
+                + "WHERE EXISTS (SELECT 1" + match + ")", name, name);
+    }
+
+    private static void exec(Connection c, String sql, String... params) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            for (int i = 0; i < params.length; i++) ps.setString(i + 1, params[i]);
+            ps.executeUpdate();
+        }
+    }
+
+    private interface LayoutWork { void run(Connection c) throws SQLException; }
+
+    private boolean layoutTransaction(LayoutWork work) {
+        try (Connection c = conn()) {
+            c.setAutoCommit(false);
+            work.run(c);
+            c.commit();
+            return true;
+        } catch (SQLException e) {
+            LOG.error("[Musix] 키 프리셋 저장 실패: {}", e.getMessage());
             return false;
         }
     }

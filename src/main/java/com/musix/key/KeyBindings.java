@@ -444,6 +444,17 @@ public final class KeyBindings {
                 "'" + preset + "' " + notes.size() + "음 정렬 완료");
     }
 
+    /** v5.9.0: 상자 아이템 이름이 preset 음 이름과 맞는 비율 (0.0~1.0). 매핑은 바꾸지 않는다. */
+    public static double matchRatio(String preset, Map<Integer, String> names) {
+        List<NoteEntry> notes = getNotes(preset);
+        Set<Integer> used = new HashSet<>();
+        for (NoteEntry note : notes) {
+            Integer slot = findSlotByItemName(names, note.mapping().note, used);
+            if (slot != null) used.add(slot);
+        }
+        return notes.isEmpty() ? 0 : (double) used.size() / notes.size();
+    }
+
     /** noteName 과 가장 잘 맞는 슬롯 인덱스 검색. 정확 일치 우선, 없으면 부분 일치. 차단 슬롯 제외. */
     private static Integer findSlotByItemName(Map<Integer, String> names, String noteName, Set<Integer> exclude) {
         if (noteName == null || noteName.isEmpty()) return null;

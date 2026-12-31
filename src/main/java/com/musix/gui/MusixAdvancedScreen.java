@@ -2,174 +2,94 @@ package com.musix.gui;
 
 import com.musix.MusixClient;
 import com.musix.config.MusixConfig;
-import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
-import net.minecraft.util.Util;
 
-/** v3.6.0 ~ : 일반 유저에게 필요 없는 고급 설정 (디버그 모드 등). */
-public class MusixAdvancedScreen extends Screen {
-    private static final int COLOR_TITLE     = 0xFFFFFFFF;
-    private static final int COLOR_VERSION   = 0xFFAAAAAA;
-    private static final int COLOR_LABEL     = 0xFFFFAA00;
-    private static final int COLOR_VALUE     = 0xFFFFFFFF;
-    private static final int COLOR_OK        = 0xFF55FF55;
-    private static final int COLOR_HEADER    = 0xFF88CCFF;
-    private static final int COLOR_BG        = 0x88222222;
-    private static final int COLOR_BORDER    = 0x88888888;
-    private static final int ROW_HEIGHT      = 11;
+import java.util.List;
+import java.util.function.BiConsumer;
+import java.util.function.Predicate;
 
-    private final Screen parent;
-    private int rowYDebug;
-    private int rowYAutoMap;
-    private int rowYOctaveFold;  // v5.2.0
-    private int rowYAutoVolume;  // v5.6.0
+/** v3.6.0 ~ : 켜고 끄는 설정 모음. v5.9.0: 설명이 붙은 스위치 목록으로 변경. */
+public class MusixAdvancedScreen extends MusixScreen {
+    private static final int ROW_HEIGHT = 27;
+
+    private record Option(String label, String description, Predicate<MusixConfig> get,
+                          BiConsumer<MusixConfig, Boolean> set) {}
+
+    private static final List<Option> OPTIONS = List.of(
+            new Option("악기 모양 화면", "끄면 기본 상자 화면으로 연주합니다",
+                    c -> c.skinScreen, MusixConfig::setSkinScreen),
+            new Option("상자를 열 때 자동 매핑", "모든 음의 이름이 맞을 때만 적용합니다",
+                    c -> c.autoMapOnOpen, MusixConfig::setAutoMapOnOpen),
+            new Option("상자를 열 때 음량 " + MusixConfig.VOLUME_DEFAULT + " 로 맞추기", "/instruments 명령을 보냅니다",
+                    c -> c.autoVolumeOnOpen, MusixConfig::setAutoVolumeOnOpen),
+            new Option("건반 세기로 음량 조절", "MIDI 건반을 세게 칠수록 크게 납니다",
+                    c -> c.midiVelocity, MusixConfig::setMidiVelocity),
+            new Option("범위 밖 음 무시", "F#2~F#6 밖의 MIDI 음은 소리 내지 않습니다",
+                    c -> c.ignoreOutOfRange, MusixConfig::setIgnoreOutOfRange),
+            new Option("범위 밖 음 옥타브 접기", "무시가 켜져 있으면 적용되지 않습니다",
+                    c -> c.octaveFold, MusixConfig::setOctaveFold),
+            new Option("디버그 모드", "동작 기록을 채팅에 표시합니다",
+                    c -> c.debugMode, MusixConfig::setDebugMode));
+
+    private int scroll = 0;
 
     public MusixAdvancedScreen(Screen parent) {
-        super(Text.literal("Musix 고급 설정"));
-        this.parent = parent;
+        super(Text.literal("Musix 고급 설정"), parent);
     }
 
     @Override
-    protected void init() {
-        int by = this.height - 28;
-        int btnW = 90, gap = 5;
-        int totalW = btnW * 5 + gap * 4;
-        int startX = (this.width - totalW) / 2;
+    protected void initContent() {
+        clampScroll();
+    }
 
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("매핑 슬롯"),
-                btn -> { if (this.client != null) this.client.setScreen(new MusixSlotsScreen(this)); }
-        ).dimensions(startX, by, btnW, 20).build());
+    private int panelBottom() { return Math.min(contentBottom(), CONTENT_Y + OPTIONS.size() * ROW_HEIGHT + 4); }
 
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("MIDI"),
-                btn -> { if (this.client != null) this.client.setScreen(new MusixMidiScreen(this)); }
-        ).dimensions(startX + (btnW + gap), by, btnW, 20).build());
-
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("설정 폴더"),
-                //? if >=1.20.2 {
-                btn -> Util.getOperatingSystem().open(FabricLoader.getInstance().getConfigDir().toUri())
-                //?} else
-                /*btn -> Util.getOperatingSystem().open(FabricLoader.getInstance().getConfigDir().toFile())*/
-        ).dimensions(startX + (btnW + gap) * 2, by, btnW, 20).build());
-
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("← 메뉴"),
-                btn -> { if (this.client != null) this.client.setScreen(this.parent); }
-        ).dimensions(startX + (btnW + gap) * 3, by, btnW, 20).build());
-
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("닫기"),
-                btn -> this.close()
-        ).dimensions(startX + (btnW + gap) * 4, by, btnW, 20).build());
+    private void clampScroll() {
+        scroll = Math.max(0, Math.min(scroll, OPTIONS.size() * ROW_HEIGHT + 4 - (panelBottom() - CONTENT_Y)));
     }
 
     @Override
-    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        // v5.0.0: 1.20.2+ 는 super.render 가 배경+위젯 / 1.20.1 은 renderBackground 후 super.render
-        //? if >=1.20.2 {
-        super.render(context, mouseX, mouseY, delta);
-        //?} else {
-        /*this.renderBackground(context);
-        super.render(context, mouseX, mouseY, delta);*/
-        //?}
-        TextRenderer tr = this.textRenderer;
-        int cx = this.width / 2;
-
-        context.drawCenteredTextWithShadow(tr, "♪ Musix 고급 설정 ♪", cx, 12, COLOR_TITLE);
-        context.drawCenteredTextWithShadow(tr, "v" + MusixClient.version(), cx, 24, COLOR_VERSION);
-
+    protected void renderContent(DrawContext context, int mouseX, int mouseY) {
+        header(context, "고급 설정", "연주 방식과 자동 동작을 정합니다", null, 0);
         MusixConfig cfg = MusixClient.config();
-        int boxY = 44, boxX = 40;
-        int boxW = this.width - 80, boxH = 98; // v5.6.0: 음량 고정 행 추가로 +12
-        context.fill(boxX, boxY, boxX + boxW, boxY + boxH, COLOR_BG);
-        drawBorder(context, boxX, boxY, boxW, boxH);
-
-        int y = boxY + 6;
-        context.drawTextWithShadow(tr, "▣ 고급 설정", boxX + 8, y, COLOR_HEADER);
-        y += 14;
-
-        rowYDebug = y;
-        context.drawTextWithShadow(tr, "디버그 모드:", boxX + 14, y, COLOR_LABEL);
-        int dbgColor = cfg.debugMode ? COLOR_OK : COLOR_VERSION;
-        context.drawTextWithShadow(tr, (cfg.debugMode ? "ON" : "OFF") + "  [클릭으로 토글]",
-                boxX + 130, y, dbgColor);
-        y += 12;
-
-        rowYAutoMap = y;
-        context.drawTextWithShadow(tr, "상자 열때 자동매핑:", boxX + 14, y, COLOR_LABEL);
-        int amColor = cfg.autoMapOnOpen ? COLOR_OK : COLOR_VERSION;
-        context.drawTextWithShadow(tr, (cfg.autoMapOnOpen ? "ON" : "OFF") + "  [클릭으로 토글]",
-                boxX + 130, y, amColor);
-        y += 12;
-
-        rowYOctaveFold = y;
-        context.drawTextWithShadow(tr, "범위밖 옥타브 접기:", boxX + 14, y, COLOR_LABEL);
-        int ofColor = cfg.octaveFold ? COLOR_OK : COLOR_VERSION;
-        context.drawTextWithShadow(tr, (cfg.octaveFold ? "ON" : "OFF") + "  [클릭으로 토글]",
-                boxX + 130, y, ofColor);
-        y += 12;
-
-        // v5.6.0: 상자 열 때 음량 자동 고정
-        rowYAutoVolume = y;
-        context.drawTextWithShadow(tr, "상자 열때 음량 " + MusixConfig.VOLUME_DEFAULT + " 고정:",
-                boxX + 14, y, COLOR_LABEL);
-        int avColor = cfg.autoVolumeOnOpen ? COLOR_OK : COLOR_VERSION;
-        context.drawTextWithShadow(tr, (cfg.autoVolumeOnOpen ? "ON" : "OFF") + "  [클릭으로 토글]",
-                boxX + 130, y, avColor);
-        y += 12;
-
-        context.drawTextWithShadow(tr, "상자 접두사:", boxX + 14, y, COLOR_LABEL);
-        context.drawTextWithShadow(tr, "\"" + (cfg.containerPrefix == null ? "" : cfg.containerPrefix) + "\"",
-                boxX + 130, y, COLOR_VALUE);
-        y += 12;
-
-        // v4.1.4: 키 매핑 내보내기 행 제거 — 매핑 슬롯으로 대체
-
-        context.drawCenteredTextWithShadow(tr,
-                "키 매핑 export/import 는 [매핑 슬롯] 화면을 사용하세요.",
-                cx, this.height - 48, COLOR_VERSION);
+        int x = contentX(), w = contentW(), bottom = panelBottom();
+        MusixTheme.panel(context, x, CONTENT_Y, w, bottom - CONTENT_Y);
+        MusixTheme.scissor(context, x + 1, CONTENT_Y + 1, x + w - 1, bottom - 1);
+        int hovered = optionAt(mouseX, mouseY);
+        for (int i = 0; i < OPTIONS.size(); i++) {
+            Option o = OPTIONS.get(i);
+            int y = CONTENT_Y + 2 + i * ROW_HEIGHT - scroll;
+            if (i > 0) context.fill(x + 10, y, x + w - 10, y + 1, MusixTheme.LINE);
+            context.drawText(this.textRenderer, MusixTheme.fit(this.textRenderer, o.label, w - 54), x + 10, y + 5,
+                    i == hovered ? MusixTheme.ACCENT : MusixTheme.TEXT, false);
+            context.drawText(this.textRenderer, MusixTheme.fit(this.textRenderer, o.description, w - 54), x + 10, y + 16,
+                    MusixTheme.MUTED, false);
+            MusixTheme.toggle(context, x + w - 30, y + 9, o.get.test(cfg));
+        }
+        context.disableScissor();
     }
 
-    private void drawBorder(DrawContext context, int x, int y, int w, int h) {
-        context.fill(x,         y,         x + w,     y + 1,     COLOR_BORDER);
-        context.fill(x,         y + h - 1, x + w,     y + h,     COLOR_BORDER);
-        context.fill(x,         y,         x + 1,     y + h,     COLOR_BORDER);
-        context.fill(x + w - 1, y,         x + w,     y + h,     COLOR_BORDER);
+    private int optionAt(double mouseX, double mouseY) {
+        if (mouseX < contentX() || mouseX >= contentX() + contentW()
+                || mouseY < CONTENT_Y + 2 || mouseY >= panelBottom()) return -1;
+        int i = (int) (mouseY - CONTENT_Y - 2 + scroll) / ROW_HEIGHT;
+        return i < OPTIONS.size() ? i : -1;
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (super.mouseClicked(mouseX, mouseY, button)) return true;
-        if (button != 0) return false;
-        if (mouseY >= rowYDebug && mouseY < rowYDebug + ROW_HEIGHT) {
-            MusixConfig cfg = MusixClient.config();
-            cfg.setDebugMode(!cfg.debugMode);
-            return true;
-        }
-        if (mouseY >= rowYAutoMap && mouseY < rowYAutoMap + ROW_HEIGHT) {
-            MusixConfig cfg = MusixClient.config();
-            cfg.setAutoMapOnOpen(!cfg.autoMapOnOpen);
-            return true;
-        }
-        if (mouseY >= rowYOctaveFold && mouseY < rowYOctaveFold + ROW_HEIGHT) {
-            MusixConfig cfg = MusixClient.config();
-            cfg.setOctaveFold(!cfg.octaveFold);
-            return true;
-        }
-        if (mouseY >= rowYAutoVolume && mouseY < rowYAutoVolume + ROW_HEIGHT) {
-            MusixConfig cfg = MusixClient.config();
-            cfg.setAutoVolumeOnOpen(!cfg.autoVolumeOnOpen);
-            return true;
-        }
-        return false;
+    protected boolean contentClicked(double mouseX, double mouseY, int button) {
+        int i = button == 0 ? optionAt(mouseX, mouseY) : -1;
+        if (i < 0) return false;
+        MusixConfig cfg = MusixClient.config();
+        OPTIONS.get(i).set.accept(cfg, !OPTIONS.get(i).get.test(cfg));
+        return true;
     }
 
     @Override
-    public void close() {
-        if (this.client != null) this.client.setScreen(this.parent);
+    protected void contentScrolled(double mouseX, double mouseY, double amount) {
+        scroll -= (int) (amount * ROW_HEIGHT);
+        clampScroll();
     }
-
-    @Override
-    public boolean shouldPause() { return false; }
 }

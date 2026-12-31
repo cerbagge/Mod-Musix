@@ -27,7 +27,16 @@ public final class MusixStatus {
 
     private MusixStatus() {}
 
+    /** v5.9.0: 음별 마지막 연주 시각 — 악기 화면의 눌림 표시용. */
+    private static final Map<String, Long> PLAYED_AT = new ConcurrentHashMap<>();
+
+    public static boolean playedWithin(String note, long millis) {
+        Long at = PLAYED_AT.get(note);
+        return at != null && System.currentTimeMillis() - at < millis;
+    }
+
     public static void recordNote(String note, int slot) {
+        if (note != null) PLAYED_AT.put(note, System.currentTimeMillis());
         lastNote = note;
         lastSlot = slot;
         lastNoteMillis = System.currentTimeMillis();

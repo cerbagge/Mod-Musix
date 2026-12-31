@@ -5,6 +5,7 @@ import com.musix.config.MusixConfig;
 import com.musix.config.MusixStatus;
 import com.musix.key.KeyBindings;
 import com.musix.util.DebugChat;
+import com.musix.volume.VolumeController;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.ingame.GenericContainerScreen;
 import net.minecraft.screen.GenericContainerScreenHandler;
@@ -158,7 +159,8 @@ public final class MusixMidi {
         // 높은 쪽도 정렬하면 양 끝을 번갈아 칠 때마다 전체 음정이 오르내렸다. 높은 쪽은 아래 옥타브 접기로 처리.
         // 드럼은 MIDI 음 이름과 매칭되지 않으므로 이조를 건드리지 않는다.
         int shift = 0;
-        if (MusixConfig.PRESET_COMMON.equals(preset)) {
+        // v5.8.0: ignoreOutOfRange 면 정렬도 접기도 하지 않고 아래에서 무시한다.
+        if (!cfg.ignoreOutOfRange && MusixConfig.PRESET_COMMON.equals(preset)) {
             while (playedNote + shift < MIN_MIDI_NOTE) shift += 12;
         }
         if (shift != 0 && MusixConfig.clampTranspose(cfg.transposeSemitones + shift)
@@ -169,7 +171,7 @@ public final class MusixMidi {
                     + cfg.transposeSemitones + " (메뉴 상단 이조 버튼으로 되돌리기)");
         }
         // v5.2.0: 옥타브 접기 — 범위 밖 음을 옥타브 단위로 F#2~F#6 안에 넣는다 (49반음>12라 항상 수렴).
-        if (cfg.octaveFold) {
+        if (cfg.octaveFold && !cfg.ignoreOutOfRange) {
             while (playedNote < MIN_MIDI_NOTE) playedNote += 12;
             while (playedNote > MAX_MIDI_NOTE) playedNote -= 12;
         }
@@ -203,6 +205,8 @@ public final class MusixMidi {
                 if (cfg.debugMode) DebugChat.warn("[MIDI] 차단 슬롯 " + slot + " — 스킵");
                 return;
             }
+            if (cfg.midiVelocity) VolumeController.applyVelocity(client, gcs, velocity);
+            VolumeController.beforeNoteClick(gcs);
             client.interactionManager.clickSlot(handler.syncId, slot, cfg.clickButton,
                     parseAction(cfg.clickAction), client.player);
             MusixStatus.recordNote(noteName, slot);

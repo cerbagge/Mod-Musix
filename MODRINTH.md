@@ -1,110 +1,112 @@
 # Musix
 
+---
+
+> **Server-specific mod** — made for the instruments on **PlanetEarth Server (`planetearth.kr`)**. It is not meant for other servers.
+
+> **서버 전용 모드** — **PlanetEarth Server (`planetearth.kr`)** 의 악기를 위해 만든 모드입니다. 다른 서버에서의 사용은 지원하지 않습니다.
+
+---
 [![License: CC BY-NC-SA 4.0](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
-![Minecraft](https://img.shields.io/badge/Minecraft-1.20.1--1.21.5-brightgreen)
+![Minecraft](https://img.shields.io/badge/Minecraft-1.20--1.21.5-brightgreen)
 ![Fabric](https://img.shields.io/badge/Loader-Fabric-orange)
 ![Client](https://img.shields.io/badge/Side-Client%20only-blue)
-![Version](https://img.shields.io/badge/Version-v5.7.0-blueviolet)
+![Version](https://img.shields.io/badge/Version-v5.9.0-blueviolet)
 
 ---
 
 ## English
 
-> ⚠ **Server-specific mod** — only works on **PlanetEarth Server (`planetearth.kr`)**. Has no effect on any other server.
-
-**Musix** is a client-side Fabric mod that lets you play PlanetEarth's chest-GUI based instruments (`악기 - 하프`, `악기 - 베이스(드럼)`, ...) with your **keyboard** or a **MIDI device**. Press a key — the mod clicks the corresponding slot — the server plugin plays the note.
+**Musix** is a client-side Fabric mod that lets you play PlanetEarth's chest-GUI based instruments (`악기 - 하프`, `악기 - 베이스(드럼)`, ...) with your **keyboard**, **mouse** or a **MIDI device**. Press a key — the mod clicks the corresponding slot — the server plugin plays the note.
 
 ### Features
 
-- **Keyboard input → slot click** — auto-activates when the chest title starts with `음악` or `악기`
-- **Volume control** *(v5.3.0)* — arrow keys (wrapping 1↔10), left/right-click outside the GUI, or `Tab + number` for an exact level. Sends `/instruments` with a 0.1 s cooldown
-- **MIDI input support** *(v4.0.0)* — connect any USB MIDI keyboard / pad device and play notes directly
-- **MIDI transpose** *(v5.1.0)* — shift incoming notes by ±24 semitones (±2 octaves) from the menu
-- **Octave folding** *(v5.2.0)* — notes pushed outside F#2~F#6 by transposing are folded back by octaves instead of being dropped
-- **Secondary key per note** *(v4.2.0)* — bind two separate keys to the same note
-- **Statistics screen** *(v4.1.0)* — live line chart of notes-per-minute (last 60 min), TOP 5 most-played notes, common vs drum preset ratio, session timer & total count
-- **Two presets, auto-selected by chest title**
-  - `common` — 49 notes (F#2 ~ F#6) for melodic instruments
-  - `drum` — 12 notes (bass / hi-hat / snare / cymbal × low/mid/high) for `(드럼)` chests
-- **Auto-mapping** — slots align to the chest's actual layout when you open it (item-name matching, applied only if every note matches; toggle in 고급 설정)
-- **Space + key modifier** *(v3.12.0)* — natural notes on plain keys, sharps/flats on `Space + key` (mirrors the user-exported default pattern)
-- **In-game key rebinding** — left-click row to capture next key, right-click to clear, ESC to restore default
-- **10 modifier keys** *(v5.3.0)* — `Shift` `Ctrl` `Alt` `Win` `Space` `Tab` `CapsLock` `Enter` `\` `Backspace` usable in combos
-- **Conflict detection** with red flash on duplicates
-- **Key auto-repeat protection** *(v4.0.3)* — holding a key only triggers one click, not a stream
-- **Persistent H2 storage** — settings survive restarts, shaded into the jar so it works under **Lunar Client / Ichor**
-- **Korean + English** locale
+- **Instrument skins** *(v5.9.0)* — instrument chests open as a pixel-art instrument you can also play with the mouse. 13 melodic instruments, drums and a default piano
+- **Keyboard input** — works automatically when the chest title starts with `음악` or `악기`
+- **MIDI input** — connect a USB MIDI keyboard or pad and play directly
+- **Named key presets** *(v5.8.0)* — save key layouts under a name and switch them from the bar at the top of the instrument screen
+- **Free key binding** — a main and a secondary key per note, combos with 10 modifier keys, and one key can play several notes at once
+- **Volume control** *(v5.3.0)* — arrow keys, clicks outside the instrument, or `Tab + number`
+- **Auto-mapping** — slots align to the chest when you open it. Applied only if every note name matches, with a backup of the previous mapping
+- **Mapping slots** — save, export and import your whole mapping
+- **Statistics screen** — notes per minute, TOP 5 notes, session totals
+- **Settings are kept** between restarts, with **Lunar Client** in mind
+
+In-game menus are in Korean. The Korean names are included below.
 
 ### Usage
 
-1. Install the jar matching your Minecraft version in your `mods/` folder — Fabric Loader + Fabric API required
+1. Install the jar matching your Minecraft version in your `mods/` folder (Fabric Loader + Fabric API required)
 2. Join **PlanetEarth Server** (`planetearth.kr`)
-3. Open a music chest (e.g. `악기 - 하프`) — slots align automatically about 0.5 s later
-4. Press **`\`** (backslash, default menu key) — opens the Musix menu
-5. Check the key layout, then close the menu
-6. Reopen the chest and play with the default key layout (or rebind via left-click on any row)
-7. For statistics: menu → **"통계"** button. For MIDI: menu → **"고급 설정"** → **"MIDI 입력"**
+3. Open an instrument chest (e.g. `악기 - 하프`) — the instrument screen appears and slots align automatically
+4. Play with the keyboard, mouse or MIDI device
+5. Close the chest and press **`\`** (backslash) to open the Musix menu
 
-### Default key layout (common preset, 49 notes — natural + sharp)
+| Menu | What it does |
+|---|---|
+| 키 설정 (Keys) | Left-click a key to change it, right-click to clear it, ESC to restore the default |
+| 키 프리셋 (Key presets) | Create, rename, switch and delete presets |
+| 매핑 슬롯 (Mapping slots) | Save, load, export and import mappings |
+| 고급 설정 (Advanced) | Skins, auto-mapping, velocity, out-of-range notes |
+| MIDI | Turn MIDI on and connect a device |
+| 통계 (Statistics) | Your playing statistics |
+
+### Default key layout (49 notes, F#2 – F#6)
 
 | Row    | Keys                       | Natural notes  | Sharps (with Space) |
 |--------|----------------------------|----------------|---------------------|
-| 1 row  | `` ` 1 2 3 ``              | G2 → B2        | F#2, G#2, A#2       |
-| Q row  | `Q W E R U I O`            | C3 → B3        | C#3, D#3, F#3, G#3, A#3 |
-| A row  | `A S D F J K L`            | C4 → B4        | C#4, D#4, F#4, G#4, A#4 |
-| Z row  | `Z X C V M , .`            | C5 → B5        | C#5, D#5, F#5, G#5, A#5 |
-| extra  | `7 8 9 0`                  | C6 → F6        | C#6, D#6, F#6       |
+| 1 row  | `` ` 1 2 3 ``              | G2 → B2        | F#, G#, A#       |
+| Q row  | `Q W E R U I O`            | C3 → B3        | C#, D#, F#, G#, A# |
+| A row  | `A S D F J K L`            | C4 → B4        | C#, D#, F#, G#, A# |
+| Z row  | `Z X C V M , .`            | C5 → B5        | C#, D#, F#, G#, A# |
+| extra  | `7 8 9 0`                  | C6 → F6        | C#, D#, F#       |
 
-> Sharps and flats are played with **`Space + key`**. Defaults follow the community export pattern; everything is rebindable in the menu.
+> Sharps are in the same octave as the natural notes in that row, and are played with **`Space + key`** (F#2 is `` Space + ` ``). Everything can be rebound in the menu.
 
-### Drum preset (auto when title contains `(드럼)`)
+### Drum layout (used when the title contains `드럼`)
 
-12 notes / 4 rows. Slots auto-aligned on chest open via item-name matching.
+|      | Bass | Hi-hat | Snare |
+|------|------|--------|-------|
+| Low  | `1`  | `2`    | `3`   |
+| Mid  | `Q`  | `W`    | `E`   |
+| High | `A`  | `S`    | `D`   |
 
-- `1 2 3` → bass low / mid / high
-- `Q W E` → hi-hat low / mid / high (well, the row 2 keys — see in-game menu for the exact layout)
-- `A S D` → snare low / mid / high
-- `Z X C` → cymbal low / mid / high
+Cymbal low / mid / high: `Z` `X` `C`
 
-Blocked slots (never mapped): `6, 19, 45, 53` — server GUI navigation slots.
+### Volume
 
-### Volume control *(v5.3.0+)*
+Works while an instrument is open.
 
-Only active while an instrument chest is open. **Two different mechanisms:**
+| Input | Action |
+|---|---|
+| `↑` / `↓` | Volume up / down (hold to repeat) |
+| Left / right click outside the instrument | Volume up / down |
+| `Tab + 1` ~ `Tab + 9`, `Tab + 0` | Set volume 1 ~ 10 |
 
-| Input | Action | How |
-|---|---|---|
-| `↑` / `↓` | Volume up / down | Fires the outside-GUI left / right-click packet (slot `-999`) |
-| Left / right-click **outside** the chest GUI | Volume up / down | Vanilla behaviour, passed through |
-| `Tab + 1` ~ `Tab + 9`, `Tab + 0` | Set volume 1~10 exactly | Sends `/instruments <n>` |
+- Opening an instrument sets the volume to 8. You can turn this off in 고급 설정.
+- 9 and 10 make the sound reach further, not louder.
+- The volume shown in the mod is an estimate, because the server does not report the real value.
 
-The server reads a click outside the chest GUI as a volume step, so arrow keys just fire that same
-packet — no cursor movement. `Tab + number` is the only path using the `/instruments` command.
+### MIDI
 
-- **Opening an instrument chest sets the volume to 8** — the mod can't read the server's current volume.
-- **Levels 9 and 10 do not increase loudness** — they extend how far the sound carries. 8 is the practical maximum volume.
-- 0.1 s cooldown; **hold an arrow key to keep stepping every 0.1 s**. Skipped while holding an item on the cursor.
-- The menu's "current volume" is an estimate — the server owns the real value. All 12 bindings are rebindable in the **통합 설정** tab.
-
-### MIDI input *(v4.0.0+)*
-
-- **Menu → 고급 설정 → MIDI 입력** — scans connected MIDI devices, click to connect
-- Auto-reconnects on next launch if the device is still plugged in
-- Async device scan / connection — won't freeze the client while LUA / scanners are slow
-- Works alongside keyboard input — both feed the same slot-click pipeline
-
-### Statistics screen *(v4.1.0+)*
-
-- **Session info** — start time, elapsed, total notes, average per minute, current-minute rate, last note played
-- **Line chart** — notes-per-minute over the last 60 minutes (auto-scaling Y axis)
-- **TOP 5 notes** — horizontal bar chart of your most-played notes
-- **Preset ratio** — common vs drum percentage and absolute counts
-- **Reset button** — clears all counters and restarts the session timer
+- **Menu → MIDI** — pick your device. It reconnects automatically on the next launch
+- **Transpose** by up to ±24 semitones from **키 설정**
+- Keys below the playable range shift the transpose value up by whole octaves automatically
+- Remaining out-of-range notes are folded into range by octaves, or skipped if you turn on **범위 밖 음 무시** *(v5.8.0)*
+- **Velocity to volume** *(v5.8.0, off by default)* — the harder you play, the louder the note
+- MIDI input is for melodic instruments, not drums
 
 ### Compatibility
 
-- Minecraft **1.20.1 – 1.21.5** — separate jar per range (`1.20.1` / `1.20.2–1.20.4` / `1.20.5–1.20.6` / `1.21–1.21.5`) · Fabric Loader 0.15+ · Fabric API
-- **Lunar Client (Ichor)** verified — H2 DB shaded into the jar to bypass ClassLoader isolation
+| File | Minecraft | Java |
+|---|---|---|
+| `musix-mc1.20.1` | 1.20 – 1.20.1 | 17+ |
+| `musix-mc1.20.4` | 1.20.2 – 1.20.4 | 17+ |
+| `musix-mc1.20.6` | 1.20.5 – 1.20.6 | 21+ |
+| `musix-mc1.21.1` | 1.21 – 1.21.5 | 21+ |
+
+- Fabric Loader 0.15+ and Fabric API
+- Instrument skins need 1.20 – 1.21.1. On 1.21.2 – 1.21.5 the regular chest screen is used
 - License: **CC-BY-NC-SA-4.0**
 
 ### Source & Issues
@@ -116,101 +118,94 @@ packet — no cursor movement. `Tab + number` is the only path using the `/instr
 
 ## 한국어
 
-> ⚠ **서버 전용 모드** — **PlanetEarth Server (`planetearth.kr`)** 에서만 작동합니다. 다른 서버에서는 아무 기능도 작동하지 않습니다.
-
-**Musix** 는 PlanetEarth 서버의 상자 GUI 기반 악기 (`악기 - 하프`, `악기 - 베이스(드럼)` 등) 를 **키보드** 또는 **MIDI 장치** 로 연주할 수 있게 해주는 클라이언트용 Fabric 모드입니다. 키를 누르면 모드가 해당 슬롯을 클릭하고, 서버 플러그인이 음을 재생합니다.
+**Musix** 는 PlanetEarth 서버의 상자 GUI 기반 악기 (`악기 - 하프`, `악기 - 베이스(드럼)` 등) 를 **키보드**, **마우스**, **MIDI 장치** 로 연주할 수 있게 해주는 클라이언트용 Fabric 모드입니다. 키를 누르면 모드가 해당 슬롯을 클릭하고, 서버 플러그인이 음을 재생합니다.
 
 ### 주요 기능
 
-- **키 입력 → 슬롯 클릭** — 상자 제목이 `음악` 또는 `악기` 로 시작하면 자동 작동
-- **음량 조절** *(v5.3.0)* — 방향키 (1↔10 순환), GUI 밖 좌/우클릭, `Tab + 숫자` 직접 지정. `/instruments` 명령 전송 + 0.1 초 쿨다운
-- **MIDI 입력 지원** *(v4.0.0)* — USB MIDI 키보드 / 패드 장치를 연결해서 직접 연주 가능
-- **MIDI 이조** *(v5.1.0)* — 입력 음을 ±24 반음 (±2 옥타브) 이동, 메뉴 상단에서 조절
-- **옥타브 접기** *(v5.2.0)* — 이조로 F#2~F#6 범위를 벗어난 음을 버리지 않고 옥타브 단위로 접어 재생
-- **음별 보조 키** *(v4.2.0)* — 한 음에 서로 다른 키 2개를 지정
-- **통계 화면** *(v4.1.0)* — 분당 입력 꺾은선 그래프 (최근 60분), TOP 5 음, common vs drum preset 비율, 세션 타이머 및 총 입력 수
-- **2 개 preset, 상자 제목에 따라 자동 선택**
-  - `공통` — 49 음 (F#2 ~ F#6) — 일반 멜로디 악기용
-  - `드럼` — 12 음 (베이스 / 하이햇 / 스네어 / 심벌 × 상중하) — `(드럼)` 상자용
-- **자동 매핑** — 상자를 열면 실제 슬롯 배치에 맞게 자동 정렬 (아이템 이름 매칭, 모든 음이 일치할 때만 적용. 고급 설정에서 토글)
-- **Space + 키 조합 modifier** *(v3.12.0)* — 흰건반은 키 단독, 검은건반은 `Space + 같은 키` (사용자 export default 패턴)
-- **인게임 키 재설정** — 좌클릭으로 변경, 우클릭으로 미설정, ESC 로 기본값 복원
-- **조합키 10종** *(v5.3.0)* — `Shift` `Ctrl` `Alt` `Win` `Space` `Tab` `CapsLock` `Enter` `\` `Backspace` 조합 가능
-- **충돌 검사** + 빨간 강조 (중복 키 거부)
-- **키 자동 반복 방지** *(v4.0.3)* — 꾹 눌러도 1번만 클릭
-- **H2 영속 저장** — 설정 자동 보존, jar 에 shade 처리로 **Lunar Client / Ichor** 호환
-- **한국어 + 영어** 지원
+- **악기 스킨** *(v5.9.0)* — 악기 상자가 픽셀 아트 악기 화면으로 열리며 마우스로도 연주할 수 있습니다. 멜로디 악기 13종, 드럼, 기본 피아노 제공
+- **키보드 연주** — 상자 제목이 `음악` 또는 `악기` 로 시작하면 자동으로 작동
+- **MIDI 연주** — USB MIDI 키보드나 패드를 연결해서 바로 연주
+- **키 프리셋** *(v5.8.0)* — 키 배치에 이름을 붙여 저장하고, 악기 화면 상단에서 바로 전환
+- **자유로운 키 설정** — 음마다 메인 키와 보조 키 지정, 조합키 10종 지원, 한 키로 여러 음 동시 연주
+- **음량 조절** *(v5.3.0)* — 방향키, 악기 바깥 클릭, `Tab + 숫자`
+- **자동 매핑** — 상자를 열면 슬롯 위치를 자동으로 맞춥니다. 모든 음 이름이 일치할 때만 적용하고 이전 매핑은 백업합니다
+- **매핑 슬롯** — 전체 매핑을 저장하고 내보내거나 가져오기
+- **통계 화면** — 분당 입력, TOP 5 음, 세션 기록
+- **설정 자동 저장** — **Lunar Client** 사용을 고려해 제작
 
 ### 사용 방법
 
-1. 자신의 Minecraft 버전에 맞는 jar 를 `mods/` 폴더에 설치 — Fabric Loader + Fabric API 필수
+1. 자신의 Minecraft 버전에 맞는 jar 를 `mods/` 폴더에 설치 (Fabric Loader + Fabric API 필수)
 2. **PlanetEarth 서버** 접속 (`planetearth.kr`)
-3. 음악 상자 (예: `악기 - 하프`) 열기 → 약 0.5초 뒤 슬롯 자동 정렬
-4. **`\`** (backslash, 메뉴 기본 키) 누르기 → Musix 메뉴 열림
-5. 키 배치를 확인한 뒤 메뉴 닫기
-6. 다시 상자 열고 기본 키 배치로 연주 (메뉴에서 좌클릭으로 키 재설정 가능)
-7. 통계 보려면 메뉴 → **"통계"** 버튼. MIDI 설정은 메뉴 → **"고급 설정"** → **"MIDI 입력"**
+3. 악기 상자 (예: `악기 - 하프`) 열기 → 악기 화면이 나타나고 슬롯이 자동으로 정렬
+4. 키보드, 마우스, MIDI 장치로 연주
+5. 상자를 닫고 **`\`** (backslash) 를 누르면 Musix 메뉴가 열림
 
-### 기본 키 배치 (공통 preset, 49 음 — 본음 + 반음)
+| 메뉴 | 기능 |
+|---|---|
+| 키 설정 | 키를 좌클릭하면 변경, 우클릭하면 해제, 변경 중 ESC 를 누르면 기본값 |
+| 키 프리셋 | 프리셋 만들기, 이름 변경, 전환, 삭제 |
+| 매핑 슬롯 | 매핑 저장, 불러오기, 내보내기, 가져오기 |
+| 고급 설정 | 악기 스킨, 자동 매핑, 건반 세기, 범위 밖 음 |
+| MIDI | MIDI 켜기, 장치 연결 |
+| 통계 | 연주 기록 확인 |
+
+### 기본 키 배치 (49 음, F#2 ~ F#6)
 
 | 줄    | 키                          | 본음 (단독)      | 반음 (Space + 키)   |
 |-------|-----------------------------|------------------|---------------------|
-| 1 줄  | `` ` 1 2 3 ``              | G2 → B2          | F#2, G#2, A#2       |
-| Q 줄  | `Q W E R U I O`            | C3 → B3          | C#3, D#3, F#3, G#3, A#3 |
-| A 줄  | `A S D F J K L`            | C4 → B4          | C#4, D#4, F#4, G#4, A#4 |
-| Z 줄  | `Z X C V M , .`            | C5 → B5          | C#5, D#5, F#5, G#5, A#5 |
-| 추가  | `7 8 9 0`                  | C6 → F6          | C#6, D#6, F#6       |
+| 1 줄  | `` ` 1 2 3 ``              | G2 → B2          | F#, G#, A#       |
+| Q 줄  | `Q W E R U I O`            | C3 → B3          | C#, D#, F#, G#, A# |
+| A 줄  | `A S D F J K L`            | C4 → B4          | C#, D#, F#, G#, A# |
+| Z 줄  | `Z X C V M , .`            | C5 → B5          | C#, D#, F#, G#, A# |
+| 추가  | `7 8 9 0`                  | C6 → F6          | C#, D#, F#       |
 
-> 반음 (`#`) 은 **`Space + 같은 키`** 조합으로 재생됩니다. 모두 메뉴에서 자유롭게 재설정 가능합니다.
+> 반음 (`#`) 은 같은 줄의 본음과 같은 옥타브이며, **`Space + 키`** 조합으로 연주합니다 (F#2 는 `` Space + ` ``). 모든 키는 메뉴에서 바꿀 수 있습니다.
 
-### 드럼 preset (제목에 `(드럼)` 포함 시 자동 활성)
+### 드럼 키 배치 (제목에 `드럼` 이 들어간 상자)
 
-12 음 / 4 행. 상자 열림 시 아이템 이름 매칭으로 슬롯 자동 정렬.
+|        | 베이스 | 하이햇 | 스네어 |
+|--------|--------|--------|--------|
+| 낮은음 | `1`    | `2`    | `3`    |
+| 중간음 | `Q`    | `W`    | `E`    |
+| 높은음 | `A`    | `S`    | `D`    |
 
-- `1 2 3` → 베이스 낮은음 / 중간음 / 높은음
-- `Q W E` → 하이햇 낮은음 / 중간음 / 높은음 (자세한 배치는 인게임 메뉴 참고)
-- `A S D` → 스네어 낮은음 / 중간음 / 높은음
-- `Z X C` → 심벌 낮은음 / 중간음 / 높은음
+심벌 낮은음 / 중간음 / 높은음: `Z` `X` `C`
 
-차단 슬롯 (매핑 X): `6, 19, 45, 53` — 서버 GUI 네비게이션 슬롯.
+### 음량 조절
 
-### 음량 조절 *(v5.3.0+)*
+악기가 열려 있을 때 작동합니다.
 
-**악기 상자가 열려 있을 때만** 작동합니다. **두 가지 방식이 섞여 있습니다:**
+| 입력 | 동작 |
+|---|---|
+| `↑` / `↓` | 음량 올리기 / 내리기 (누르고 있으면 반복) |
+| 악기 바깥 좌클릭 / 우클릭 | 음량 올리기 / 내리기 |
+| `Tab + 1` ~ `Tab + 9`, `Tab + 0` | 음량 1 ~ 10 지정 |
 
-| 입력 | 동작 | 방식 |
-|---|---|---|
-| `↑` / `↓` | 음량 올리기 / 내리기 | GUI 밖 좌 / 우클릭 패킷 전송 (슬롯 `-999`) |
-| GUI **바깥** 좌 / 우클릭 | 음량 올리기 / 내리기 | 마크 기본 동작 그대로 통과 |
-| `Tab + 1` ~ `Tab + 9`, `Tab + 0` | 음량 1~10 정확히 지정 | `/instruments <n>` 명령 전송 |
+- 악기를 열면 음량이 8 로 맞춰집니다. 고급 설정에서 끌 수 있습니다.
+- 9 와 10 은 소리가 커지는 것이 아니라 들리는 거리가 멀어집니다.
+- 서버가 실제 음량을 알려주지 않으므로 모드에 표시되는 음량은 추정치입니다.
 
-서버가 상자 GUI 밖 클릭을 음량 조절로 처리하므로, 방향키는 커서를 옮기지 않고 같은 패킷만 보냅니다.
-`/instruments` 명령을 쓰는 건 `Tab + 숫자` 뿐입니다.
+### MIDI
 
-- **악기 상자를 열면 음량 8 로 맞춰집니다** — 모드가 서버의 현재 값을 읽을 수 없기 때문입니다.
-- **9~10 은 소리가 커지는 게 아니라 들리는 거리가 멀어집니다.** 실질 최대 음량은 8 입니다.
-- 0.1 초 쿨다운. **방향키를 꾹 누르면 0.1 초마다 연속 조절**됩니다. 커서에 아이템을 들고 있으면 건너뜁니다.
-- 메뉴의 "현재 음량" 은 추정치입니다 (실제 값은 서버 관리). 12 개 키 모두 **통합 설정** 탭에서 재설정 가능합니다.
-
-### MIDI 입력 *(v4.0.0+)*
-
-- **메뉴 → 고급 설정 → MIDI 입력** — 연결된 MIDI 장치 목록 스캔, 클릭으로 연결
-- 다음 실행 시 장치가 연결되어 있으면 자동 재연결
-- 장치 스캔 / 연결 비동기 처리 — 느린 LUA / 스캐너에서 클라이언트 멈춤 방지
-- 키보드 입력과 병행 사용 가능 — 둘 다 동일한 슬롯 클릭 파이프라인 사용
-
-### 통계 화면 *(v4.1.0+)*
-
-- **세션 정보** — 시작 시각, 경과 시간, 총 음 입력, 분당 평균, 현재 분 입력 수, 마지막 음
-- **꺾은선 그래프** — 최근 60 분 분당 입력 추이 (Y 축 자동 스케일)
-- **TOP 5 음** — 가장 많이 누른 음 5 개의 막대 차트
-- **Preset 비율** — common vs drum 백분율 및 절대 수
-- **초기화 버튼** — 모든 카운터를 리셋하고 세션 타이머를 재시작
+- **메뉴 → MIDI** 에서 장치를 선택합니다. 다음 실행 때 자동으로 다시 연결합니다
+- **키 설정** 에서 최대 ±24 반음까지 **이조** 가능
+- 연주 범위보다 낮은 건반을 누르면 이조 값이 옥타브 단위로 자동 조정됩니다
+- 그래도 범위를 벗어난 음은 옥타브 단위로 옮겨 연주하며, **범위 밖 음 무시** *(v5.8.0)* 를 켜면 소리 내지 않습니다
+- **건반 세기로 음량 조절** *(v5.8.0, 기본 꺼짐)* — 세게 칠수록 소리가 커집니다
+- MIDI 연주는 멜로디 악기용이며 드럼은 지원하지 않습니다
 
 ### 호환
 
-- Minecraft **1.20.1 – 1.21.5** — 구간별 jar (`1.20.1` / `1.20.2–1.20.4` / `1.20.5–1.20.6` / `1.21–1.21.5`) · Fabric Loader 0.15+ · Fabric API
-- **Lunar Client (Ichor)** 검증 완료 — H2 DB shade 처리로 ClassLoader 격리 회피
+| 파일 | Minecraft | Java |
+|---|---|---|
+| `musix-mc1.20.1` | 1.20 ~ 1.20.1 | 17 이상 |
+| `musix-mc1.20.4` | 1.20.2 ~ 1.20.4 | 17 이상 |
+| `musix-mc1.20.6` | 1.20.5 ~ 1.20.6 | 21 이상 |
+| `musix-mc1.21.1` | 1.21 ~ 1.21.5 | 21 이상 |
+
+- Fabric Loader 0.15 이상, Fabric API 필요
+- 악기 스킨은 1.20 ~ 1.21.1 에서 표시되며, 1.21.2 ~ 1.21.5 에서는 기본 상자 화면을 사용합니다
 - 라이센스: **CC-BY-NC-SA-4.0**
 
 ### 소스 및 이슈

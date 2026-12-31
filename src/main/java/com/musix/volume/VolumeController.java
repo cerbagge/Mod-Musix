@@ -28,7 +28,24 @@ public final class VolumeController {
     private static volatile int currentVolume = MusixConfig.VOLUME_DEFAULT;
     private static volatile long lastSentMillis = 0L;
 
+    /**
+     * v5.8.0: 음을 클릭하면 서버가 취소해 되돌려줄 때까지 클라이언트 커서에 가짜 아이템이 잠깐 남는다.
+     * 빈 커서로 음을 클릭한 뒤 아직 비워지지 않은 상태면 true — 사용자가 직접 든 아이템과 구분한다.
+     */
+    private static boolean cursorIsPrediction = false;
+
     private VolumeController() {}
+
+    /** 음 슬롯을 클릭하기 직전에 호출. */
+    public static void beforeNoteClick(GenericContainerScreen gcs) {
+        if (gcs.getScreenHandler().getCursorStack().isEmpty()) cursorIsPrediction = true;
+    }
+
+    /** 매 틱 호출 — 커서가 비워졌으면 가짜 아이템 상태가 끝난 것이다. */
+    public static void tick(MinecraftClient client) {
+        if (!(client.currentScreen instanceof GenericContainerScreen gcs)
+                || gcs.getScreenHandler().getCursorStack().isEmpty()) cursorIsPrediction = false;
+    }
 
     public static int current() { return currentVolume; }
 
@@ -74,6 +91,28 @@ public final class VolumeController {
             DebugChat.ok("[음량] GUI 밖 " + (button == 0 ? "좌클릭(업)" : "우클릭(다운)")
                     + " slot=-999 → 추정 " + currentVolume);
         }
+    }
+
+    /**
+     * v5.8.0: MIDI 건반 세기(1~127)를 음량 1~8 로 바꿔 맞춘다. 음을 클릭하기 직전에 호출한다.
+     * 명령어를 음마다 보내면 서버의 채팅 도배 제한에 걸릴 수 있어 GUI 밖 클릭으로 차이만큼 옮긴다.
+     */
+    public static void applyVelocity(MinecraftClient client, GenericContainerScreen gcs, int velocity) {
+        // 커서에 진짜 아이템이 있으면 슬롯 -999 클릭이 아이템을 버린다
+        if (!gcs.getScreenHandler().getCursorStack().isEmpty() && !cursorIsPrediction) return;
+        int target = volumeForVelocity(velocity);
+        int button = target > currentVolume ? 0 : 1;
+        for (int i = Math.abs(target - currentVolume); i > 0; i--) {
+            client.interactionManager.clickSlot(gcs.getScreenHandler().syncId, SLOT_OUTSIDE, button,
+                    SlotActionType.PICKUP, client.player);
+        }
+        currentVolume = target;
+    }
+
+    /** 1 → 음량 1, 127 → 음량 8 (9 이상은 가청 거리만 늘어나므로 쓰지 않는다). */
+    static int volumeForVelocity(int velocity) {
+        return MusixConfig.VOLUME_MIN + Math.round(
+                (velocity - 1) * (MusixConfig.VOLUME_DEFAULT - MusixConfig.VOLUME_MIN) / 126f);
     }
 
     /**

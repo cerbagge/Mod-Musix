@@ -4,7 +4,6 @@ import com.musix.config.MusixStatus;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
 
 import java.time.Duration;
@@ -17,55 +16,35 @@ import java.util.Map;
 /**
  * v4.1.0: Musix 통계 화면 — 세션 정보 + 꺾은선(분당 입력) + TOP 5 + Preset 비율.
  */
-public class MusixStatsScreen extends Screen {
-    private static final int COLOR_TITLE   = 0xFFFFFFFF;
-    private static final int COLOR_HEADER  = 0xFF88CCFF;
-    private static final int COLOR_LABEL   = 0xFFFFAA00;
-    private static final int COLOR_VALUE   = 0xFFFFFFFF;
-    private static final int COLOR_DIM     = 0xFFAAAAAA;
-    private static final int COLOR_OK      = 0xFF55FF55;
-    private static final int COLOR_WARN    = 0xFFFF5555;
-    private static final int COLOR_BG      = 0x88222222;
-    private static final int COLOR_BORDER  = 0x88888888;
+public class MusixStatsScreen extends MusixScreen {
+    private static final int COLOR_TITLE   = MusixTheme.TEXT;
+    private static final int COLOR_HEADER  = MusixTheme.ACCENT;
+    private static final int COLOR_LABEL   = MusixTheme.MUTED;
+    private static final int COLOR_VALUE   = MusixTheme.TEXT;
+    private static final int COLOR_DIM     = MusixTheme.MUTED;
+    private static final int COLOR_OK      = MusixTheme.OK;
+    private static final int COLOR_WARN    = MusixTheme.DANGER;
 
-    private static final int COLOR_CHART_BG    = 0x66111111;
-    private static final int COLOR_CHART_AXIS  = 0x88888888;
-    private static final int COLOR_CHART_LINE  = 0xFF55CCFF;
-    private static final int COLOR_CHART_POINT = 0xFFFFFFFF;
-    private static final int COLOR_BAR_COMMON  = 0xFF55FF55;
-    private static final int COLOR_BAR_DRUM    = 0xFFFFAA55;
+    private static final int COLOR_CHART_AXIS  = MusixTheme.LINE;
+    private static final int COLOR_CHART_LINE  = MusixTheme.ACCENT;
+    private static final int COLOR_CHART_POINT = MusixTheme.TEXT;
+    private static final int COLOR_BAR_COMMON  = MusixTheme.ACCENT;
+    private static final int COLOR_BAR_DRUM    = MusixTheme.OK;
 
     private static final DateTimeFormatter TIME_FMT =
             DateTimeFormatter.ofPattern("HH:mm:ss").withZone(ZoneId.systemDefault());
 
-    private final Screen parent;
 
     private String flashMessage = null;
     private long flashUntil = 0;
 
     public MusixStatsScreen(Screen parent) {
-        super(Text.literal("Musix 통계"));
-        this.parent = parent;
+        super(Text.literal("Musix 통계"), parent);
     }
 
     @Override
-    protected void init() {
-        int by = this.height - 28;
-        int btnW = 120, gap = 6;
-        int totalW = btnW * 3 + gap * 2;
-        int startX = (this.width - totalW) / 2;
-
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("통계 초기화"),
-                btn -> { MusixStatus.reset(); flash("✓ 통계 초기화됨"); }
-        ).dimensions(startX, by, btnW, 20).build());
-
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("← 메뉴로"),
-                btn -> { if (this.client != null) this.client.setScreen(this.parent); }
-        ).dimensions(startX + btnW + gap, by, btnW, 20).build());
-
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("닫기"),
-                btn -> this.close()
-        ).dimensions(startX + (btnW + gap) * 2, by, btnW, 20).build());
+    protected void initContent() {
+        headerButton("초기화", 50, () -> { MusixStatus.reset(); flash("통계를 초기화했습니다"); });
     }
 
     private void flash(String msg) {
@@ -74,23 +53,14 @@ public class MusixStatsScreen extends Screen {
     }
 
     @Override
-    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        // v5.0.0: 1.20.2+ 는 super.render 가 배경+위젯 / 1.20.1 은 renderBackground 후 super.render
-        //? if >=1.20.2 {
-        super.render(context, mouseX, mouseY, delta);
-        //?} else {
-        /*this.renderBackground(context);
-        super.render(context, mouseX, mouseY, delta);*/
-        //?}
+    protected void renderContent(DrawContext context, int mouseX, int mouseY) {
         TextRenderer tr = this.textRenderer;
-        int cx = this.width / 2;
-
-        context.drawCenteredTextWithShadow(tr, "♪ Musix 통계 ♪", cx, 8, COLOR_TITLE);
+        header(context, "통계", "게임을 켠 뒤 연주한 기록입니다",
+                flashMessage != null && System.currentTimeMillis() < flashUntil ? flashMessage : null, COLOR_OK);
 
         // ===== 세션 정보 박스 =====
-        int sx = 20, sy = 24, sw = this.width - 40, sh = 48;
-        context.fill(sx, sy, sx + sw, sy + sh, COLOR_BG);
-        drawBorder(context, sx, sy, sw, sh);
+        int sx = contentX(), sy = CONTENT_Y, sw = contentW(), sh = 50;
+        MusixTheme.panel(context, sx, sy, sw, sh);
 
         long started = MusixStatus.sessionStartMillis();
         long elapsedSec = MusixStatus.sessionElapsedMillis() / 1000L;
@@ -100,50 +70,45 @@ public class MusixStatsScreen extends Screen {
         String lastNote = MusixStatus.lastNote();
 
         int ty = sy + 4;
-        context.drawTextWithShadow(tr, "▣ 세션 정보", sx + 6, ty, COLOR_HEADER);
+        context.drawText(tr, "세션 정보", sx + 6, ty, COLOR_HEADER, false);
         ty += 12;
         // 2열로 배치
         int col1 = sx + 10, col2 = sx + sw / 2 + 6;
-        context.drawTextWithShadow(tr, "시작 시각:", col1, ty, COLOR_LABEL);
-        context.drawTextWithShadow(tr, TIME_FMT.format(Instant.ofEpochMilli(started)),
-                col1 + 80, ty, COLOR_VALUE);
-        context.drawTextWithShadow(tr, "경과:", col2, ty, COLOR_LABEL);
-        context.drawTextWithShadow(tr, formatDuration(elapsedSec), col2 + 60, ty, COLOR_VALUE);
+        context.drawText(tr, "시작 시각:", col1, ty, COLOR_LABEL, false);
+        context.drawText(tr, TIME_FMT.format(Instant.ofEpochMilli(started)),
+                col1 + 68, ty, COLOR_VALUE, false);
+        context.drawText(tr, "경과:", col2, ty, COLOR_LABEL, false);
+        context.drawText(tr, formatDuration(elapsedSec), col2 + 60, ty, COLOR_VALUE, false);
         ty += 11;
-        context.drawTextWithShadow(tr, "총 음 입력:", col1, ty, COLOR_LABEL);
-        context.drawTextWithShadow(tr, String.format("%,d", total), col1 + 80, ty, COLOR_OK);
-        context.drawTextWithShadow(tr, "분당 평균:", col2, ty, COLOR_LABEL);
-        context.drawTextWithShadow(tr, String.format("%.1f", avgPerMin), col2 + 60, ty, COLOR_VALUE);
+        context.drawText(tr, "총 입력:", col1, ty, COLOR_LABEL, false);
+        context.drawText(tr, String.format("%,d", total), col1 + 68, ty, COLOR_OK, false);
+        context.drawText(tr, "분당 평균:", col2, ty, COLOR_LABEL, false);
+        context.drawText(tr, String.format("%.1f", avgPerMin), col2 + 60, ty, COLOR_VALUE, false);
         ty += 11;
-        context.drawTextWithShadow(tr, "현재 분 입력:", col1, ty, COLOR_LABEL);
-        context.drawTextWithShadow(tr, String.valueOf(currentMin) + " /min",
-                col1 + 80, ty, currentMin > 0 ? COLOR_OK : COLOR_DIM);
-        context.drawTextWithShadow(tr, "마지막 음:", col2, ty, COLOR_LABEL);
-        context.drawTextWithShadow(tr, lastNote == null ? "(없음)" : lastNote,
-                col2 + 60, ty, lastNote == null ? COLOR_DIM : COLOR_VALUE);
+        context.drawText(tr, "현재 분:", col1, ty, COLOR_LABEL, false);
+        context.drawText(tr, String.valueOf(currentMin) + " /min",
+                col1 + 68, ty, currentMin > 0 ? COLOR_OK : COLOR_DIM, false);
+        context.drawText(tr, "마지막 음:", col2, ty, COLOR_LABEL, false);
+        context.drawText(tr, lastNote == null ? "(없음)" : lastNote,
+                col2 + 60, ty, lastNote == null ? COLOR_DIM : COLOR_VALUE, false);
 
         // ===== 꺾은선 그래프 (분당 입력 추이) =====
-        int gx = 20, gy = sy + sh + 6, gw = this.width - 40, gh = 70;
+        int gx = sx, gy = sy + sh + 6, gw = sw, gh = 56;
         drawLineChart(context, tr, gx, gy, gw, gh);
 
         // ===== 하단 두 박스: TOP5 + Preset 비율 =====
-        int bx = 20, by2 = gy + gh + 6;
-        int leftW = (this.width - 40 - 6) / 2;
+        int bx = sx, by2 = gy + gh + 6;
+        int leftW = (sw - 6) / 2;
         int rightX = bx + leftW + 6;
-        int bottomH = this.height - by2 - 38;
+        int bottomH = contentBottom() - by2;
         drawTopNotesBox(context, tr, bx, by2, leftW, bottomH);
         drawPresetBox(context, tr, rightX, by2, leftW, bottomH);
-
-        if (flashMessage != null && System.currentTimeMillis() < flashUntil) {
-            context.drawCenteredTextWithShadow(tr, flashMessage, cx, this.height - 42, COLOR_OK);
-        }
     }
 
     /** 분당 입력 꺾은선 그래프. */
     private void drawLineChart(DrawContext ctx, TextRenderer tr, int x, int y, int w, int h) {
-        ctx.fill(x, y, x + w, y + h, COLOR_CHART_BG);
-        drawBorder(ctx, x, y, w, h);
-        ctx.drawTextWithShadow(tr, "▣ 분당 입력 추이 (최근 60분)", x + 6, y + 4, COLOR_HEADER);
+        MusixTheme.panel(ctx, x, y, w, h);
+        ctx.drawText(tr, "분당 입력 추이 (최근 60분)", x + 6, y + 4, COLOR_HEADER, false);
 
         int chartTop = y + 18;
         int chartBottom = y + h - 14; // X축 라벨 영역
@@ -155,8 +120,8 @@ public class MusixStatsScreen extends Screen {
 
         List<long[]> hist = MusixStatus.minuteHistory();
         if (hist.isEmpty()) {
-            ctx.drawTextWithShadow(tr, "(아직 입력 없음)",
-                    chartLeft + 4, (chartTop + chartBottom) / 2 - 4, COLOR_DIM);
+            ctx.drawText(tr, "(아직 입력 없음)",
+                    chartLeft + 4, (chartTop + chartBottom) / 2 - 4, COLOR_DIM, false);
             return;
         }
 
@@ -167,14 +132,14 @@ public class MusixStatsScreen extends Screen {
         long maxV = 1;
         for (long[] p : hist) if (p[1] > maxV) maxV = p[1];
         // Y축 눈금 (상/중)
-        ctx.drawTextWithShadow(tr, String.valueOf(maxV), x + 4, chartTop - 3, COLOR_DIM);
-        ctx.drawTextWithShadow(tr, String.valueOf(maxV / 2),
-                x + 4, (chartTop + chartBottom) / 2 - 3, COLOR_DIM);
-        ctx.drawTextWithShadow(tr, "0", x + 4, chartBottom - 7, COLOR_DIM);
+        ctx.drawText(tr, String.valueOf(maxV), x + 4, chartTop - 3, COLOR_DIM, false);
+        ctx.drawText(tr, String.valueOf(maxV / 2),
+                x + 4, (chartTop + chartBottom) / 2 - 3, COLOR_DIM, false);
+        ctx.drawText(tr, "0", x + 4, chartBottom - 7, COLOR_DIM, false);
         // X축 라벨
-        ctx.drawTextWithShadow(tr, "-60분", chartLeft - 4, chartBottom + 2, COLOR_DIM);
-        ctx.drawTextWithShadow(tr, "지금",
-                chartRight - tr.getWidth("지금"), chartBottom + 2, COLOR_DIM);
+        ctx.drawText(tr, "-60분", chartLeft - 4, chartBottom + 2, COLOR_DIM, false);
+        ctx.drawText(tr, "지금",
+                chartRight - tr.getWidth("지금"), chartBottom + 2, COLOR_DIM, false);
 
         // 점들을 X 좌표로 변환
         int chartW = chartRight - chartLeft;
@@ -213,50 +178,49 @@ public class MusixStatsScreen extends Screen {
 
     /** TOP 5 음 막대 차트. */
     private void drawTopNotesBox(DrawContext ctx, TextRenderer tr, int x, int y, int w, int h) {
-        ctx.fill(x, y, x + w, y + h, COLOR_BG);
-        drawBorder(ctx, x, y, w, h);
-        ctx.drawTextWithShadow(tr, "▣ TOP 5 음", x + 6, y + 4, COLOR_HEADER);
+        MusixTheme.panel(ctx, x, y, w, h);
+        ctx.drawText(tr, "TOP 5 음", x + 6, y + 4, COLOR_HEADER, false);
 
         List<Map.Entry<String, Integer>> top = MusixStatus.topNotes(5);
         if (top.isEmpty()) {
-            ctx.drawTextWithShadow(tr, "(데이터 없음)", x + 10, y + 20, COLOR_DIM);
+            ctx.drawText(tr, "(데이터 없음)", x + 10, y + 20, COLOR_DIM, false);
             return;
         }
         int maxV = top.get(0).getValue();
         int rowH = 12, ty = y + 18;
 
         // v4.1.2: 박스 안에 모두 들어가도록 영역 분할
-        int labelW = 60;                              // 음 이름 영역
+        int labelW = 48;                              // 음 이름 영역
         int valueColW = 28;                           // 우측 숫자 영역 (최대 4자리 + 여백)
         int barX = x + labelW + 6;                    // 막대 시작
         int barEndX = x + w - valueColW - 6;          // 막대 끝 (숫자 영역 앞에서 멈춤)
         int barMaxW = Math.max(1, barEndX - barX);
 
         for (Map.Entry<String, Integer> e : top) {
+            if (ty + 9 > y + h) break; // 낮은 화면에서 상자 밖으로 나가지 않게
             String name = e.getKey();
             int v = e.getValue();
             int barW = Math.max(1, (barMaxW * v) / maxV);
-            ctx.drawTextWithShadow(tr, ellipsize(name, labelW - 4, tr), x + 6, ty, COLOR_VALUE);
+            ctx.drawText(tr, ellipsize(name, labelW - 4, tr), x + 6, ty, COLOR_VALUE, false);
             ctx.fill(barX, ty - 1, barX + barW, ty + 8, COLOR_CHART_LINE);
             // 숫자는 박스 우측에 우측-정렬 (박스 밖으로 안 나감)
             String vs = String.valueOf(v);
             int vw = tr.getWidth(vs);
             int vx = x + w - 6 - vw;
-            ctx.drawTextWithShadow(tr, vs, vx, ty, COLOR_OK);
+            ctx.drawText(tr, vs, vx, ty, COLOR_OK, false);
             ty += rowH;
         }
     }
 
     /** Preset 비율 (common vs drum). */
     private void drawPresetBox(DrawContext ctx, TextRenderer tr, int x, int y, int w, int h) {
-        ctx.fill(x, y, x + w, y + h, COLOR_BG);
-        drawBorder(ctx, x, y, w, h);
-        ctx.drawTextWithShadow(tr, "▣ Preset 비율", x + 6, y + 4, COLOR_HEADER);
+        MusixTheme.panel(ctx, x, y, w, h);
+        ctx.drawText(tr, "악기 비율", x + 6, y + 4, COLOR_HEADER, false);
 
         Map<String, Integer> pc = MusixStatus.presetCounts();
         int total = pc.values().stream().mapToInt(Integer::intValue).sum();
         if (total == 0) {
-            ctx.drawTextWithShadow(tr, "(데이터 없음)", x + 10, y + 20, COLOR_DIM);
+            ctx.drawText(tr, "(데이터 없음)", x + 10, y + 20, COLOR_DIM, false);
             return;
         }
         int common = pc.getOrDefault("common", 0);
@@ -265,32 +229,32 @@ public class MusixStatsScreen extends Screen {
         double pDrum = 100.0 * drum / total;
 
         // v4.1.2: 박스 안에 모두 들어가도록 영역 분할
-        int ty = y + 18, rowH = 14;
-        int labelW = 50;                              // "common" / "drum" 영역
-        int valueColW = 70;                           // "100% (12345)" 까지 안전한 폭
+        int ty = y + 18, rowH = 13;
+        int labelW = 38;                              // "common" / "drum" 영역
+        int valueColW = 32;                           // "100%" (개수는 합계 줄에)
         int barX = x + labelW + 6;
         int barEndX = x + w - valueColW - 6;
         int barMaxW = Math.max(1, barEndX - barX);
 
         // Common
-        ctx.drawTextWithShadow(tr, "common", x + 6, ty, COLOR_LABEL);
+        ctx.drawText(tr, "멜로디", x + 6, ty, COLOR_LABEL, false);
         int cW = (int) (barMaxW * common / (double) total);
         ctx.fill(barX, ty - 1, barX + cW, ty + 8, COLOR_BAR_COMMON);
-        String cTxt = String.format("%.0f%% (%d)", pCommon, common);
+        String cTxt = String.format("%.0f%%", pCommon);
         int cTw = tr.getWidth(cTxt);
-        ctx.drawTextWithShadow(tr, cTxt, x + w - 6 - cTw, ty, COLOR_VALUE);
+        ctx.drawText(tr, cTxt, x + w - 6 - cTw, ty, COLOR_VALUE, false);
         ty += rowH;
         // Drum
-        ctx.drawTextWithShadow(tr, "drum", x + 6, ty, COLOR_LABEL);
+        ctx.drawText(tr, "드럼", x + 6, ty, COLOR_LABEL, false);
         int dW = (int) (barMaxW * drum / (double) total);
         ctx.fill(barX, ty - 1, barX + dW, ty + 8, COLOR_BAR_DRUM);
-        String dTxt = String.format("%.0f%% (%d)", pDrum, drum);
+        String dTxt = String.format("%.0f%%", pDrum);
         int dTw = tr.getWidth(dTxt);
-        ctx.drawTextWithShadow(tr, dTxt, x + w - 6 - dTw, ty, COLOR_VALUE);
-        ty += rowH + 6;
+        ctx.drawText(tr, dTxt, x + w - 6 - dTw, ty, COLOR_VALUE, false);
+        ty += rowH;
 
         // 합계
-        ctx.drawTextWithShadow(tr, "합계: " + total + "음", x + 6, ty, COLOR_DIM);
+        ctx.drawText(tr, "합계: " + total + "음", x + 6, ty, COLOR_DIM, false);
     }
 
     private String ellipsize(String s, int maxW, TextRenderer tr) {
@@ -322,19 +286,4 @@ public class MusixStatsScreen extends Screen {
             if (e2 < dx)  { err += dx; y0 += sy; }
         }
     }
-
-    private void drawBorder(DrawContext ctx, int x, int y, int w, int h) {
-        ctx.fill(x,         y,         x + w,     y + 1,     COLOR_BORDER);
-        ctx.fill(x,         y + h - 1, x + w,     y + h,     COLOR_BORDER);
-        ctx.fill(x,         y,         x + 1,     y + h,     COLOR_BORDER);
-        ctx.fill(x + w - 1, y,         x + w,     y + h,     COLOR_BORDER);
-    }
-
-    @Override
-    public void close() {
-        if (this.client != null) this.client.setScreen(this.parent);
-    }
-
-    @Override
-    public boolean shouldPause() { return false; }
 }

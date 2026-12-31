@@ -2,15 +2,12 @@ package com.musix.mixin;
 
 import com.musix.MusixClient;
 import com.musix.config.MusixConfig;
-import com.musix.config.MusixStatus;
 import com.musix.key.KeyBindings;
+import com.musix.key.KeyHandler;
 import com.musix.util.DebugChat;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.ingame.GenericContainerScreen;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
-import net.minecraft.item.ItemStack;
-import net.minecraft.screen.GenericContainerScreenHandler;
-import net.minecraft.screen.slot.SlotActionType;
 import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.Mixin;
@@ -47,30 +44,7 @@ public class HandledScreenMixin {
         if (cfg.debugMode) DebugChat.info("[Mixin] preset=" + preset + " key=" + keyCode + " mods=" + effectiveMods
                 + (effectiveMods != modifiers ? "(+조합키)" : ""));
 
-        for (KeyBindings.NoteEntry note : KeyBindings.getNotes(preset)) {
-            if (!note.matches(keyCode, scanCode, effectiveMods)) continue;
-
-            // v4.0.3: 키 자동반복 방지 — 처음 누름만 클릭, 꾹 누른 동안 추가 클릭 무시
-            if (!KeyBindings.acquireKeyPress(keyCode)) {
-                cir.setReturnValue(true); // 처리됨으로 표시 (다른 핸들러 차단)
-                return;
-            }
-
-            GenericContainerScreenHandler handler = gcs.getScreenHandler();
-            int slot = note.mapping().slot;
-            // v5.4.1: 상자 영역으로만 제한 (slots.size() 는 플레이어 인벤토리까지 포함)
-            if (slot < 0 || slot >= handler.getRows() * 9) {
-                cir.setReturnValue(true);
-                return;
-            }
-            ItemStack stack = handler.slots.get(slot).getStack();
-            client.interactionManager.clickSlot(handler.syncId, slot, cfg.clickButton,
-                    parseAction(cfg.clickAction), client.player);
-            MusixStatus.recordNote(note.mapping().note, slot);
-            if (cfg.debugMode) {
-                String si = stack.isEmpty() ? "빈슬롯" : (stack.getName().getString() + "x" + stack.getCount());
-                DebugChat.ok("[Mixin] " + note.mapping().note + " slot=" + slot + " (" + si + ")");
-            }
+        if (KeyHandler.playMatchingNotes(client, gcs, cfg, preset, keyCode, scanCode, effectiveMods)) {
             cir.setReturnValue(true);
             return;
         }
@@ -84,17 +58,5 @@ public class HandledScreenMixin {
             return;
         }
         if (cfg.debugMode) DebugChat.warn("[Mixin] 매칭 없음 (preset=" + preset + ")");
-    }
-
-    private static SlotActionType parseAction(String name) {
-        if (name == null) return SlotActionType.PICKUP;
-        return switch (name) {
-            case "QUICK_MOVE" -> SlotActionType.QUICK_MOVE;
-            case "SWAP"       -> SlotActionType.SWAP;
-            case "CLONE"      -> SlotActionType.CLONE;
-            case "THROW"      -> SlotActionType.THROW;
-            case "PICKUP_ALL" -> SlotActionType.PICKUP_ALL;
-            default           -> SlotActionType.PICKUP;
-        };
     }
 }

@@ -4,7 +4,7 @@
 ![Minecraft](https://img.shields.io/badge/Minecraft-1.20.1--1.21.5-brightgreen)
 ![Fabric](https://img.shields.io/badge/Loader-Fabric-orange)
 ![Client](https://img.shields.io/badge/Side-Client%20only-blue)
-![Version](https://img.shields.io/badge/Version-v5.7.0-blueviolet)
+![Version](https://img.shields.io/badge/Version-v5.9.0-blueviolet)
 
 **🌐 Languages**: **English** (this page) · [한국어](README_KO.md) · [Modrinth description](MODRINTH.md)
 
@@ -28,7 +28,10 @@ A client-side Fabric mod that lets you play PlanetEarth's chest-GUI based instru
 - **Space + key modifier** *(v3.12.0)* — natural notes on plain keys, sharps/flats on `Space + key`
 - **In-game key rebinding** — left-click row to capture next key, right-click to clear, ESC to restore default
 - **10 modifier keys** *(v5.3.0)* — `Shift` `Ctrl` `Alt` `Win` `Space` `Tab` `CapsLock` `Enter` `\` `Backspace` can all be used in combos
-- **Conflict detection** with red flash on duplicates
+- **Instrument skins** *(v5.9.0)* — instrument chests open as a pixel-art instrument (13 melodic + drum), playable by mouse; toggle in 고급 설정. Minecraft 1.21.2+ keeps the plain chest
+- **Shared keys** *(v5.8.0)* — assign one key to several notes to play them together; clashes with the menu / volume keys are rejected
+- **Named key presets** *(v5.8.0)* — create them from the sidebar menu, switch from the bar at the top of the instrument screen (last used is remembered)
+- **Velocity to volume / ignore out-of-range notes** *(v5.8.0)* — toggles in 고급 설정 (OFF by default)
 - **Key auto-repeat protection** *(v4.0.3)* — holding a key only triggers one click
 - **Per-note usage counter** (× N) on the mapping list
 - **Preset tabs** (common / drum / volume settings)
@@ -65,9 +68,9 @@ Everything is rebindable in the menu (left-click row, then press the new key com
 
 12 notes across 4 rows. Slots auto-aligned on chest open (item-name matching).
 
-- `1 2 3` → bass low / mid / high
-- `Q W E` → hi-hat low / mid / high
-- `A S D` → snare low / mid / high
+- `1 2 3` → low bass / hi-hat / snare
+- `Q W E` → mid bass / hi-hat / snare
+- `A S D` → high bass / hi-hat / snare
 - `Z X C` → cymbal low / mid / high
 
 Blocked slots (never mapped): `6, 19, 45, 53` — server GUI navigation slots.

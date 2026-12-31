@@ -17,7 +17,9 @@ import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 
 /**
@@ -229,20 +231,12 @@ public final class MappingSlots {
         return root;
     }
 
-    /** @return 모든 preset 이 저장됐으면 true (슬롯 번호가 중복된 파일 등은 false). */
+    /** @return 저장됐으면 true. 슬롯 번호가 중복된 파일 등은 false 이고 기존 상태가 유지된다. */
     private static boolean applyJsonToDatabase(JsonObject root) {
         MusixDatabase db = MusixDatabase.get();
-        // 설정 복원 (있는 키만)
-        if (root.has("containerPrefix"))
-            db.setSetting("containerPrefix", root.get("containerPrefix").getAsString());
-        if (root.has("clickButton"))
-            db.setSetting("clickButton", root.get("clickButton").getAsString());
-        if (root.has("clickAction"))
-            db.setSetting("clickAction", root.get("clickAction").getAsString());
-
-        if (!root.has("presets")) return true;
-        boolean ok = true;
-        JsonObject presets = root.getAsJsonObject("presets");
+        // v5.7.1: 전부 읽은 뒤 한 번에 저장한다. 중간에 실패하면 매핑도 설정도 바뀌지 않는다.
+        Map<String, List<MusixDatabase.MappingRow>> byPreset = new LinkedHashMap<>();
+        JsonObject presets = root.has("presets") ? root.getAsJsonObject("presets") : new JsonObject();
         for (String preset : presets.keySet()) {
             JsonElement el = presets.get(preset);
             if (!el.isJsonArray()) continue;
@@ -272,9 +266,18 @@ public final class MappingSlots {
                 LOG.warn("[Musix] preset '{}': 범위 밖 슬롯 {}개 거부 (허용 0~{})",
                         preset, rejected, MusixConfig.maxSlotFor(preset));
             }
-            if (!rows.isEmpty()) ok &= db.replaceMappings(preset, rows);
+            if (!rows.isEmpty()) byPreset.put(preset, rows);
         }
-        return ok;
+        if (!db.replaceMappings(byPreset)) return false;
+
+        // 설정 복원 (있는 키만)
+        if (root.has("containerPrefix"))
+            db.setSetting("containerPrefix", root.get("containerPrefix").getAsString());
+        if (root.has("clickButton"))
+            db.setSetting("clickButton", root.get("clickButton").getAsString());
+        if (root.has("clickAction"))
+            db.setSetting("clickAction", root.get("clickAction").getAsString());
+        return true;
     }
 
     public static boolean isValidName(String name) {

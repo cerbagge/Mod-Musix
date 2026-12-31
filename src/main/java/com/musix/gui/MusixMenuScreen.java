@@ -1,6 +1,7 @@
 package com.musix.gui;
 
 import com.musix.MusixClient;
+import com.musix.config.KeyLayouts;
 import com.musix.config.LastSeenContainer;
 import com.musix.config.MusixConfig;
 import com.musix.config.MusixStatus;
@@ -11,7 +12,6 @@ import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.option.KeybindsScreen;
-import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.text.Text;
@@ -21,20 +21,18 @@ import org.lwjgl.glfw.GLFW;
 import java.util.ArrayList;
 import java.util.List;
 
-public class MusixMenuScreen extends Screen {
-    private static final int COLOR_TITLE        = 0xFFFFFFFF;
-    private static final int COLOR_VERSION      = 0xFFAAAAAA;
-    private static final int COLOR_LABEL        = 0xFFFFAA00;
-    private static final int COLOR_VALUE        = 0xFFFFFFFF;
-    private static final int COLOR_OK           = 0xFF55FF55;
-    private static final int COLOR_WARN         = 0xFFFF5555;
-    private static final int COLOR_HEADER       = 0xFF88CCFF;
-    private static final int COLOR_AWAITING     = 0xFFFFFF55;
-    private static final int COLOR_BORDER       = 0x88888888;
-    private static final int COLOR_BG           = 0x88222222;
-    private static final int COLOR_ROW_ALT      = 0x22FFFFFF;
-    private static final int COLOR_ROW_AWAIT    = 0x66FFFF00;
-    private static final int COLOR_ROW_CONFLICT = 0x99FF3333;
+public class MusixMenuScreen extends MusixScreen {
+    private static final int COLOR_TITLE        = MusixTheme.TEXT;
+    private static final int COLOR_VERSION      = MusixTheme.MUTED;
+    private static final int COLOR_LABEL        = MusixTheme.MUTED;
+    private static final int COLOR_VALUE        = MusixTheme.TEXT;
+    private static final int COLOR_OK           = MusixTheme.OK;
+    private static final int COLOR_WARN         = MusixTheme.DANGER;
+    private static final int COLOR_HEADER       = MusixTheme.ACCENT;
+    private static final int COLOR_AWAITING     = MusixTheme.ACCENT;
+    private static final int COLOR_ROW_ALT      = 0x0CFFFFFF;
+    private static final int COLOR_ROW_AWAIT    = 0x40F2B04C;
+    private static final int COLOR_ROW_CONFLICT = 0x55F07878;
     private static final int ROW_HEIGHT         = 11;
     private static final long CONFLICT_FLASH_MS = 2500L;
     private static final int CONFLICT_MENU_KEY  = -2;
@@ -43,7 +41,6 @@ public class MusixMenuScreen extends Screen {
     private static final String[] CLICK_ACTIONS = {"PICKUP", "QUICK_MOVE", "SWAP", "CLONE", "THROW", "PICKUP_ALL"};
     private static final String[] CLICK_BUTTONS = {"0 (좌클릭)", "1 (우클릭)", "2 (중클릭)"};
 
-    private final Screen parent;
     private int scroll = 0;
     private int listX, listW, listTop, listBottom;
     private int awaitingIndex = -1;
@@ -66,8 +63,7 @@ public class MusixMenuScreen extends Screen {
     private record TabArea(String preset, int x1, int x2) {}
 
     public MusixMenuScreen(Screen parent) {
-        super(Text.literal("Musix"));
-        this.parent = parent;
+        super(Text.literal("Musix"), parent);
     }
 
     private String currentPreset() {
@@ -75,47 +71,27 @@ public class MusixMenuScreen extends Screen {
     }
 
     @Override
-    protected void init() {
-        int by = this.height - 28;
-        int btnW = 95, gap = 5;
-        int totalW = btnW * 5 + gap * 4;
-        int startX = (this.width - totalW) / 2;
-
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("게임 키"), btn -> {
-            if (this.client != null) this.client.setScreen(new KeybindsScreen(this, this.client.options));
-        }).dimensions(startX, by, btnW, 20).build());
-
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("통계"),
-                btn -> { if (this.client != null) this.client.setScreen(new MusixStatsScreen(this)); }
-        ).dimensions(startX + (btnW + gap), by, btnW, 20).build());
-
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("고급 설정"),
-                btn -> { if (this.client != null) this.client.setScreen(new MusixAdvancedScreen(this)); }
-        ).dimensions(startX + (btnW + gap) * 2, by, btnW, 20).build());
-
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("⚠ preset 초기화"), btn -> {
+    protected void initContent() {
+        headerButton("키 초기화", 60, () -> {
             MusixClient.config().resetSettingsToDefaults();
             KeyBindings.resetPreset(currentPreset());
             awaitingIndex = -1;
             awaitingSecondary = false;
-        }).dimensions(startX + (btnW + gap) * 3, by, btnW, 20).build());
-
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("닫기"), btn -> this.close())
-                .dimensions(startX + (btnW + gap) * 4, by, btnW, 20).build());
+        });
 
         // v5.1.0: 상단 이조 컨트롤 — [-12][-1] (값) [+1][+12]. 메뉴에서만 조절.
-        transposeRowY = 32;
-        int th = 14, twS = 22, twL = 28, tg = 3, valW = 96;
+        transposeRowY = CONTENT_Y;
+        int th = 14, twS = 22, twL = 28, tg = 3, valW = 50;
         int tTotal = twL + tg + twS + tg + valW + tg + twS + tg + twL;
-        int tx2 = (this.width - tTotal) / 2;
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("-12"), b -> adjustTranspose(-12))
+        int tx2 = contentX() + contentW() - tTotal;
+        this.addDrawableChild(MusixButton.create(Text.literal("-12"), b -> adjustTranspose(-12))
                 .dimensions(tx2, transposeRowY, twL, th).build()); tx2 += twL + tg;
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("-1"), b -> adjustTranspose(-1))
+        this.addDrawableChild(MusixButton.create(Text.literal("-1"), b -> adjustTranspose(-1))
                 .dimensions(tx2, transposeRowY, twS, th).build()); tx2 += twS + tg;
         transposeTextX = tx2 + valW / 2; tx2 += valW + tg;
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("+1"), b -> adjustTranspose(1))
+        this.addDrawableChild(MusixButton.create(Text.literal("+1"), b -> adjustTranspose(1))
                 .dimensions(tx2, transposeRowY, twS, th).build()); tx2 += twS + tg;
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("+12"), b -> adjustTranspose(12))
+        this.addDrawableChild(MusixButton.create(Text.literal("+12"), b -> adjustTranspose(12))
                 .dimensions(tx2, transposeRowY, twL, th).build());
     }
 
@@ -126,20 +102,8 @@ public class MusixMenuScreen extends Screen {
     }
 
     @Override
-    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        // v5.0.0: 1.20.2+ 는 super.render 가 배경+위젯 / 1.20.1 은 renderBackground 후 super.render
-        //? if >=1.20.2 {
-        super.render(context, mouseX, mouseY, delta);
-        //?} else {
-        /*this.renderBackground(context);
-        super.render(context, mouseX, mouseY, delta);*/
-        //?}
+    protected void renderContent(DrawContext context, int mouseX, int mouseY) {
         TextRenderer tr = this.textRenderer;
-        int cx = this.width / 2;
-
-        context.drawCenteredTextWithShadow(tr, "♪ Musix ♪", cx, 8, COLOR_TITLE);
-        context.drawCenteredTextWithShadow(tr, "v" + MusixClient.version(), cx, 20, COLOR_VERSION);
-
         // v4.1.0: 상태 박스 완전 제거 → MusixStatsScreen 으로 이동
         // 자동 매핑은 advanced 화면 또는 자동매핑 기능으로 대체. 모든 row Y 비활성.
         rowYClickButton = -1;
@@ -150,16 +114,17 @@ public class MusixMenuScreen extends Screen {
         MusixConfig cfg = MusixClient.config();
         // v5.1.0: 상단 이조 값 표시 ([-12][-1] (값) [+1][+12] 버튼은 init() 에서 추가)
         int tsv = cfg.transposeSemitones;
-        String tLabel = tsv == 0 ? "이조: 0 (원음)" : "이조: " + (tsv > 0 ? "+" : "") + tsv + " 반음";
-        context.drawCenteredTextWithShadow(tr, tLabel, transposeTextX, transposeRowY + 3,
+        String tLabel = tsv == 0 ? "원음" : (tsv > 0 ? "+" : "") + tsv + "반음";
+        context.drawText(tr, "MIDI 이조", contentX(), transposeRowY + 3, COLOR_LABEL, false);
+        MusixTheme.centered(context, tr, tLabel, transposeTextX, transposeRowY + 3,
                 tsv == 0 ? COLOR_VERSION : COLOR_OK);
         String active = KeyBindings.activePresetName();
         String shown = currentPreset();
 
         // ===== preset 탭 UI (상태 박스 자리 없어져서 키 매핑 표가 위로) =====
-        listX = 20;
-        listW = this.width - 40;
-        int tabsY = 52; // v5.1.0: 상단 이조 컨트롤 줄(32) 공간 확보로 아래로 이동
+        listX = contentX();
+        listW = contentW();
+        int tabsY = CONTENT_Y + 20;
         int tabH = 14;
         rowYPreset = tabsY;
         tabAreas.clear();
@@ -170,20 +135,16 @@ public class MusixMenuScreen extends Screen {
             String name = cfg.displayNameOf(preset) + " (" + noteCount + ")";
             String label = (preset.equals(active) ? "● " : "") + name;
             // 폭은 "● 마커 포함" 기준으로 예약 → 활성/비활성 모두 동일 폭
-            int w = tr.getWidth("● " + name) + 16;
+            int w = tr.getWidth("● " + name) + 10;
             boolean isShown = preset.equals(shown);
-            int bgColor    = isShown ? 0xCC4488CC : 0x88222222;
-            int borderCol  = isShown ? 0xFF88CCFF : COLOR_BORDER;
-            int textColor  = isShown ? 0xFFFFFFFF : COLOR_VALUE;
-            context.fill(tx, tabsY, tx + w, tabsY + tabH, bgColor);
-            context.fill(tx,         tabsY,             tx + w,     tabsY + 1,         borderCol);
-            context.fill(tx,         tabsY + tabH - 1,  tx + w,     tabsY + tabH,      borderCol);
-            context.fill(tx,         tabsY,             tx + 1,     tabsY + tabH,      borderCol);
-            context.fill(tx + w - 1, tabsY,             tx + w,     tabsY + tabH,      borderCol);
+            int textColor = isShown ? MusixTheme.ON_ACCENT : COLOR_VALUE;
+            boolean hot = mouseX >= tx && mouseX < tx + w && mouseY >= tabsY && mouseY < tabsY + tabH;
+            MusixTheme.roundRect(context, tx, tabsY, w, tabH, 5,
+                    isShown ? MusixTheme.ACCENT : hot ? MusixTheme.HOVER : MusixTheme.RAISED);
             // 텍스트 가운데 정렬
             int textW = tr.getWidth(label);
             int textX = tx + (w - textW) / 2;
-            context.drawTextWithShadow(tr, label, textX, tabsY + 3, textColor);
+            context.drawText(tr, label, textX, tabsY + 3, textColor, false);
             tabAreas.add(new TabArea(preset, tx, tx + w));
             tx += w + 4;
         }
@@ -192,24 +153,24 @@ public class MusixMenuScreen extends Screen {
         // 컬럼 라벨 + 리스트
         int colLabelY = tabsY + tabH + 6;
         listTop = colLabelY + 12;
-        listBottom = this.height - 38;
 
         // v5.3.0: 음량 탭은 상자 슬롯/사용 횟수 개념이 없어 컬럼 구성이 다르다
         boolean volumeTab = MusixConfig.PRESET_VOLUME.equals(shown);
+        listBottom = contentBottom();
 
-        int colNote = listX + 8, colSlot = listX + 86, colMainKey = listX + 120, colSecKey = listX + 232;
+        int colNote = listX + 8, colSlot = listX + 76, colMainKey = listX + 106;
+        int colSecKey = colMainKey + (listW - 106 - 36) / 2;
         this.colMainKeyX = colMainKey;
         this.colSecKeyX = colSecKey;
-        context.drawTextWithShadow(tr, volumeTab ? "동작" : "노트", colNote, colLabelY, COLOR_LABEL);
-        if (!volumeTab) context.drawTextWithShadow(tr, "슬롯", colSlot, colLabelY, COLOR_LABEL);
-        context.drawTextWithShadow(tr, "메인 키", colMainKey, colLabelY, COLOR_LABEL);
-        context.drawTextWithShadow(tr, "보조 키", colSecKey,  colLabelY, COLOR_LABEL);
+        context.drawText(tr, volumeTab ? "동작" : "노트", colNote, colLabelY, COLOR_LABEL, false);
+        if (!volumeTab) context.drawText(tr, "슬롯", colSlot, colLabelY, COLOR_LABEL, false);
+        context.drawText(tr, "메인 키", colMainKey, colLabelY, COLOR_LABEL, false);
+        context.drawText(tr, "보조 키", colSecKey,  colLabelY, COLOR_LABEL, false);
         String countHeader = volumeTab ? ("현재 음량 " + VolumeController.current()) : "사용";
-        context.drawTextWithShadow(tr, countHeader, listX + listW - tr.getWidth(countHeader) - 10,
-                colLabelY, volumeTab ? COLOR_OK : COLOR_LABEL);
+        context.drawText(tr, countHeader, listX + listW - tr.getWidth(countHeader) - 10,
+                colLabelY, volumeTab ? COLOR_OK : COLOR_LABEL, false);
 
-        context.fill(listX, listTop, listX + listW, listBottom, COLOR_BG);
-        drawBorder(context, listX, listTop, listW, listBottom - listTop);
+        MusixTheme.panel(context, listX, listTop, listW, listBottom - listTop);
 
         long now = System.currentTimeMillis();
         boolean conflictActive = conflictUntil > now;
@@ -217,7 +178,7 @@ public class MusixMenuScreen extends Screen {
 
         List<KeyBindings.NoteEntry> notes = KeyBindings.getNotes(shown);
 
-        context.enableScissor(listX + 1, listTop + 1, listX + listW - 1, listBottom - 1);
+        MusixTheme.scissor(context, listX + 1, listTop + 1, listX + listW - 1, listBottom - 1);
         int rowIndex = 0;
         for (KeyBindings.NoteEntry note : notes) {
             int rowY = listTop + 3 + rowIndex * ROW_HEIGHT - scroll;
@@ -235,32 +196,32 @@ public class MusixMenuScreen extends Screen {
                 if (conflictActive && rowIndex == conflictIndex) noteColor = COLOR_WARN;
                 else if (isSharp) noteColor = COLOR_VERSION; // 반음: 회색
                 else              noteColor = COLOR_VALUE;   // 본음: 흰색
-                context.drawTextWithShadow(tr, noteName, colNote, rowY, noteColor);
+                context.drawText(tr, noteName, colNote, rowY, noteColor, false);
                 if (!volumeTab) {
-                    context.drawTextWithShadow(tr, "#" + note.mapping().slot, colSlot, rowY, COLOR_VERSION);
+                    context.drawText(tr, "#" + note.mapping().slot, colSlot, rowY, COLOR_VERSION, false);
                 }
 
                 boolean rowConflict = conflictActive && rowIndex == conflictIndex;
                 // 메인 키 칸
                 if (rowIndex == awaitingIndex && !awaitingSecondary) {
-                    context.drawTextWithShadow(tr, "▶ 키 입력", colMainKey, rowY, COLOR_AWAITING);
+                    context.drawText(tr, "▶ 키 입력", colMainKey, rowY, COLOR_AWAITING, false);
                 } else {
                     int keyColor = note.isUnbound() ? COLOR_WARN : (rowConflict ? COLOR_WARN : COLOR_VALUE);
-                    context.drawTextWithShadow(tr, note.displayKey(), colMainKey, rowY, keyColor);
+                    context.drawText(tr, MusixTheme.fit(tr, note.displayKey(), colSecKey - colMainKey - 6), colMainKey, rowY, keyColor, false);
                 }
                 // 보조 키 칸 (미설정 = 회색 "-")
                 if (rowIndex == awaitingIndex && awaitingSecondary) {
-                    context.drawTextWithShadow(tr, "▶ 키 입력", colSecKey, rowY, COLOR_AWAITING);
+                    context.drawText(tr, "▶ 키 입력", colSecKey, rowY, COLOR_AWAITING, false);
                 } else {
                     int secColor = note.isSecondaryUnbound() ? COLOR_VERSION : (rowConflict ? COLOR_WARN : COLOR_VALUE);
-                    context.drawTextWithShadow(tr, note.displaySecondaryKey(), colSecKey, rowY, secColor);
+                    context.drawText(tr, MusixTheme.fit(tr, note.displaySecondaryKey(), listX + listW - 36 - colSecKey), colSecKey, rowY, secColor, false);
                 }
                 // 사용 횟수 표시
                 int cnt = MusixStatus.countOf(note.mapping().note);
                 if (cnt > 0) {
                     String cntStr = "× " + cnt;
-                    context.drawTextWithShadow(tr, cntStr, listX + listW - tr.getWidth(cntStr) - 10,
-                            rowY, COLOR_OK);
+                    context.drawText(tr, cntStr, listX + listW - tr.getWidth(cntStr) - 10,
+                            rowY, COLOR_OK, false);
                 }
             }
             rowIndex++;
@@ -279,35 +240,21 @@ public class MusixMenuScreen extends Screen {
             helpColor = COLOR_WARN;
         } else if (awaitingIndex >= 0) {
             help = awaitingSecondary
-                    ? "▶ 보조 키를 누르세요 (Shift/Ctrl/Alt/Win/Space/Tab/CapsLock/Enter/\\/Backspace 조합 가능). ESC=해제"
-                    : "▶ 메인 키를 누르세요 (Shift/Ctrl/Alt/Win/Space/Tab/CapsLock/Enter/\\/Backspace 조합 가능). ESC=기본값";
+                    ? "보조 키를 누르세요 · Space 등 조합 가능 · ESC 해제"
+                    : "메인 키를 누르세요 · Space 등 조합 가능 · ESC 기본값";
             helpColor = COLOR_AWAITING;
         } else if (volumeTab) {
-            help = "방향키 = 음량 1↔10 순환 · Tab+숫자 = 직접 지정 · GUI 밖 좌클릭 ↑ / 우클릭 ↓";
+            help = "악기 상자에서 쓰는 음량 키 · 9~10 은 들리는 거리만 늘어남";
             helpColor = COLOR_VERSION;
         } else {
-            help = "Musix 상자에서 키 누르면 음 재생 (상자 제목별로 preset 자동 선택)";
+            help = "프리셋 '" + KeyLayouts.label(KeyLayouts.active()) + "' · 좌클릭 변경 · 우클릭 해제";
             helpColor = COLOR_VERSION;
         }
-        if (volumeTab && awaitingIndex < 0 && !conflictActive) {
-            context.drawCenteredTextWithShadow(tr,
-                    "악기 상자를 열면 음량 " + MusixConfig.VOLUME_DEFAULT + " 로 맞춰집니다. "
-                            + "9~10은 음량이 아니라 들리는 거리가 늘어납니다.",
-                    cx, this.height - 62, COLOR_LABEL);
-        }
-        context.drawCenteredTextWithShadow(tr, help, cx, this.height - 50, helpColor);
-    }
-
-    private void drawBorder(DrawContext context, int x, int y, int w, int h) {
-        context.fill(x,         y,         x + w,     y + 1,     COLOR_BORDER);
-        context.fill(x,         y + h - 1, x + w,     y + h,     COLOR_BORDER);
-        context.fill(x,         y,         x + 1,     y + h,     COLOR_BORDER);
-        context.fill(x + w - 1, y,         x + w,     y + h,     COLOR_BORDER);
+        header(context, "키 설정", help, help, helpColor);
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (super.mouseClicked(mouseX, mouseY, button)) return true;
+    protected boolean contentClicked(double mouseX, double mouseY, int button) {
         if (button != 0 && button != 1) return false;
 
         // preset 탭 클릭
@@ -397,19 +344,11 @@ public class MusixMenuScreen extends Screen {
     }
 
     @Override
-    //? if >=1.20.2 {
-    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double amount) {
-    //?} else
-    /*public boolean mouseScrolled(double mouseX, double mouseY, double amount) {*/
+    protected void contentScrolled(double mouseX, double mouseY, double amount) {
         if (mouseY >= listTop && mouseY <= listBottom) {
             scroll -= (int) (amount * ROW_HEIGHT * 2);
             clampScroll();
-            return true;
         }
-        //? if >=1.20.2 {
-        return super.mouseScrolled(mouseX, mouseY, horizontalAmount, amount);
-        //?} else
-        /*return super.mouseScrolled(mouseX, mouseY, amount);*/
     }
 
     private void clampScroll() {
@@ -459,7 +398,8 @@ public class MusixMenuScreen extends Screen {
             return true;
         }
         int existing = KeyBindings.findNoteIndexByKey(currentPreset(), keyCode, scanCode, modifiers);
-        if (existing >= 0 && existing != ownIndex) {
+        // v5.8.0: 음끼리는 같은 키를 허용한다 (함께 울림). 음량 동작은 하나만 실행되므로 계속 거부.
+        if (existing >= 0 && existing != ownIndex && MusixConfig.PRESET_VOLUME.equals(currentPreset())) {
             conflictIndex = existing;
             conflictUntil = System.currentTimeMillis() + CONFLICT_FLASH_MS;
             return true;
@@ -524,7 +464,4 @@ public class MusixMenuScreen extends Screen {
         awaitingSecondary = false;
         if (this.client != null) this.client.setScreen(this.parent);
     }
-
-    @Override
-    public boolean shouldPause() { return false; }
 }
