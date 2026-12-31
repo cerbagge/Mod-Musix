@@ -1,6 +1,7 @@
 package com.musix;
 
 import com.musix.config.MusixConfig;
+import com.musix.input.MidiVolumeBindings;
 import com.musix.input.MusixMidi;
 import com.musix.key.KeyBindings;
 import com.musix.key.KeyHandler;
@@ -45,6 +46,7 @@ public class MusixClient implements ClientModInitializer {
         config = MusixConfig.load();
         KeyBindings.register(config);
         KeyHandler.registerEvents();
+        MidiVolumeBindings.reload(); // v5.10.0
         int total = 0;
         for (String p : MusixConfig.ALL_PRESETS) total += KeyBindings.getNotes(p).size();
         LOG.info("[Musix] 초기화 완료. containerPrefix='{}', notes={} ({} preset)",

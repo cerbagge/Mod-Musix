@@ -120,11 +120,13 @@ public final class KeyBindings {
         private final KeyMapping mapping;
         private InputUtil.Key key;
         private InputUtil.Key key2; // v4.2.0: 보조 키
+        private InputUtil.Key key3; // v5.10.0: 3번째 키
 
-        public NoteEntry(KeyMapping mapping, InputUtil.Key key, InputUtil.Key key2) {
+        public NoteEntry(KeyMapping mapping, InputUtil.Key key, InputUtil.Key key2, InputUtil.Key key3) {
             this.mapping = mapping;
             this.key = key;
             this.key2 = key2;
+            this.key3 = key3;
         }
 
         public KeyMapping mapping() { return mapping; }
@@ -152,8 +154,19 @@ public final class KeyBindings {
                     translationKey, this.mapping.secondaryModifiers);
         }
 
+        /** v5.10.0: 3번째 키 갱신 (메인/보조 키 보존). 해제는 InputUtil.UNKNOWN_KEY 전달. */
+        public void setTertiaryKey(InputUtil.Key newKey, int newModifiers) {
+            this.key3 = newKey;
+            String translationKey = newKey.getTranslationKey();
+            this.mapping.tertiaryKey = translationKey;
+            this.mapping.tertiaryModifiers = newModifiers & MOD_MASK;
+            MusixDatabase.get().updateMappingTertiaryKey(this.mapping.preset, this.mapping.slot,
+                    translationKey, this.mapping.tertiaryModifiers);
+        }
+
         public boolean isUnbound()          { return keyIsUnbound(key); }
         public boolean isSecondaryUnbound() { return keyIsUnbound(key2); }
+        public boolean isTertiaryUnbound()  { return keyIsUnbound(key3); }
 
         /** 키가 미설정(null/UNKNOWN)인지. */
         static boolean keyIsUnbound(InputUtil.Key k) {
@@ -170,6 +183,12 @@ public final class KeyBindings {
         public String displaySecondaryKey() {
             if (isSecondaryUnbound()) return "-";
             return formatKeyLabel(key2, mapping.secondaryModifiers);
+        }
+
+        /** v5.10.0: 3번째 키 표시. 미설정이면 "-". */
+        public String displayTertiaryKey() {
+            if (isTertiaryUnbound()) return "-";
+            return formatKeyLabel(key3, mapping.tertiaryModifiers);
         }
 
         /** 키 + modifier 비트를 사람이 읽는 라벨로. (메인/보조 공용) */
@@ -202,10 +221,11 @@ public final class KeyBindings {
             return label;
         }
 
-        /** modifier 비교 포함 매칭. 메인 키 또는 보조 키 중 하나라도 맞으면 true. */
+        /** modifier 비교 포함 매칭. 메인/보조/3번째 키 중 하나라도 맞으면 true. */
         public boolean matches(int keyCode, int scanCode, int currentMods) {
             return matchesMain(keyCode, scanCode, currentMods)
-                    || matchesSecondary(keyCode, scanCode, currentMods);
+                    || matchesSecondary(keyCode, scanCode, currentMods)
+                    || matchesTertiary(keyCode, scanCode, currentMods);
         }
 
         /** 메인 키만 매칭. */
@@ -216,6 +236,29 @@ public final class KeyBindings {
         /** 보조 키만 매칭. */
         public boolean matchesSecondary(int keyCode, int scanCode, int currentMods) {
             return matchesOne(key2, mapping.secondaryModifiers, keyCode, scanCode, currentMods);
+        }
+
+        /** v5.10.0: 3번째 키만 매칭. */
+        public boolean matchesTertiary(int keyCode, int scanCode, int currentMods) {
+            return matchesOne(key3, mapping.tertiaryModifiers, keyCode, scanCode, currentMods);
+        }
+
+        /** v5.10.0: 지정 칸(0=메인, 1=보조, 2=3번째) 하나만 매칭. 자기 칸 충돌 검사용. */
+        public boolean matchesColumn(int column, int keyCode, int scanCode, int currentMods) {
+            return switch (column) {
+                case 1  -> matchesSecondary(keyCode, scanCode, currentMods);
+                case 2  -> matchesTertiary(keyCode, scanCode, currentMods);
+                default -> matchesMain(keyCode, scanCode, currentMods);
+            };
+        }
+
+        /** v5.10.0: 지정 칸에 키를 설정. */
+        public void setKeyForColumn(int column, InputUtil.Key newKey, int newModifiers) {
+            switch (column) {
+                case 1  -> setSecondaryKey(newKey, newModifiers);
+                case 2  -> setTertiaryKey(newKey, newModifiers);
+                default -> setKey(newKey, newModifiers);
+            }
         }
 
         /** 단일 키+modifier 매칭. currentMods 는 GLFW.glfwGetKey 콜백의 mods 인자. */
@@ -269,7 +312,8 @@ public final class KeyBindings {
         for (Map.Entry<String, List<KeyMapping>> e : config.presets.entrySet()) {
             List<NoteEntry> list = new ArrayList<>();
             for (KeyMapping m : e.getValue()) {
-                list.add(new NoteEntry(m, parseKey(m.defaultKey), parseKey(m.secondaryKey)));
+                list.add(new NoteEntry(m, parseKey(m.defaultKey), parseKey(m.secondaryKey),
+                        parseKey(m.tertiaryKey)));
             }
             NOTES_BY_PRESET.put(e.getKey(), list);
         }
@@ -327,6 +371,7 @@ public final class KeyBindings {
         int defaultMods = MusixConfig.lookupDefaultModifier(note.mapping().preset, note.mapping().note);
         note.setKey(parseKey(defaultKey), defaultMods);
         note.setSecondaryKey(InputUtil.UNKNOWN_KEY, 0); // v4.2.0: 전체 초기화 시 보조 키 해제
+        note.setTertiaryKey(InputUtil.UNKNOWN_KEY, 0);
     }
 
     public static void resetPreset(String preset) {
@@ -358,7 +403,9 @@ public final class KeyBindings {
                     note.mapping().defaultKey == null ? "" : note.mapping().defaultKey,
                     note.mapping().modifiers,
                     note.mapping().secondaryKey == null ? "" : note.mapping().secondaryKey,
-                    note.mapping().secondaryModifiers));
+                    note.mapping().secondaryModifiers,
+                    note.mapping().tertiaryKey == null ? "" : note.mapping().tertiaryKey,
+                    note.mapping().tertiaryModifiers));
         }
         MusixDatabase.get().replaceMappings(preset, rows);
         LOG.info("[Musix] '{}' 자동 매핑 완료 ({}음)", preset, needed);
@@ -436,7 +483,9 @@ public final class KeyBindings {
                     note.mapping().defaultKey == null ? "" : note.mapping().defaultKey,
                     note.mapping().modifiers,
                     note.mapping().secondaryKey == null ? "" : note.mapping().secondaryKey,
-                    note.mapping().secondaryModifiers));
+                    note.mapping().secondaryModifiers,
+                    note.mapping().tertiaryKey == null ? "" : note.mapping().tertiaryKey,
+                    note.mapping().tertiaryModifiers));
         }
         MusixDatabase.get().replaceMappings(preset, rows);
         LOG.info("[Musix] 이름 기반 자동 매핑 완료: '{}' {}음 전부 매칭", preset, notes.size());

@@ -160,7 +160,7 @@ public final class MusixMidi {
         // 드럼은 MIDI 음 이름과 매칭되지 않으므로 이조를 건드리지 않는다.
         int shift = 0;
         // v5.8.0: ignoreOutOfRange 면 정렬도 접기도 하지 않고 아래에서 무시한다.
-        if (!cfg.ignoreOutOfRange && MusixConfig.PRESET_COMMON.equals(preset)) {
+        if (cfg.midiAutoAlign && !cfg.ignoreOutOfRange && MusixConfig.PRESET_COMMON.equals(preset)) {
             while (playedNote + shift < MIN_MIDI_NOTE) shift += 12;
         }
         if (shift != 0 && MusixConfig.clampTranspose(cfg.transposeSemitones + shift)
@@ -255,11 +255,21 @@ public final class MusixMidi {
                 });
             }
 
+            if (client == null) return;
+            // v5.10.0: 음량 학습/조절 신호를 먼저 처리한다. 음량이 걸린 노트는 연주로 넘기지 않는다.
+            if (cmd == ShortMessage.CONTROL_CHANGE) {
+                MidiVolumeBindings.handleControlChange(ch, note, vel);
+                return;
+            }
+            if (cmd == ShortMessage.PITCH_BEND) {
+                MidiVolumeBindings.handlePitchBend(ch, (vel << 7) | note); // 14비트: data2 상위, data1 하위
+                return;
+            }
+
             // NoteOn + velocity > 0 만 처리 (velocity 0 인 NoteOn = NoteOff 의 일반적 패턴)
             if (cmd == ShortMessage.NOTE_ON && vel > 0) {
-                if (client != null) {
-                    client.execute(() -> processNoteOn(ch, note, vel));
-                }
+                if (MidiVolumeBindings.handleNote(ch, note)) return;
+                client.execute(() -> processNoteOn(ch, note, vel));
             }
         }
         @Override public void close() {}

@@ -200,6 +200,8 @@ public class MusixConfig {
     public int transposeSemitones;
     /** v5.2.0: 이조 후 F#2~F#6 범위를 벗어난 음을 옥타브 단위로 접어 재생 (기본 ON). */
     public boolean octaveFold = true;
+    /** v5.10.0: 연주 범위보다 낮은 건반을 누르면 이조를 옥타브 단위로 올릴지 (기본 ON). */
+    public boolean midiAutoAlign = true;
     /** v5.8.0: 범위 밖 MIDI 음을 그냥 무시 (자동 정렬/옥타브 접기보다 우선, 기본 OFF). */
     public boolean ignoreOutOfRange;
     /** v5.8.0: MIDI 건반을 누르는 세기에 따라 음량 1~8 조절 (기본 OFF). */
@@ -234,6 +236,7 @@ public class MusixConfig {
         config.midiDeviceName  = db.getSetting("midiDeviceName", "");
         config.transposeSemitones = clampTranspose(parseInt(db.getSetting("transposeSemitones", "0"), 0));
         config.octaveFold      = !"false".equalsIgnoreCase(db.getSetting("octaveFold", "true"));
+        config.midiAutoAlign   = !"false".equalsIgnoreCase(db.getSetting("midiAutoAlign", "true"));
         config.ignoreOutOfRange = "true".equalsIgnoreCase(db.getSetting("ignoreOutOfRange", "false"));
         config.skinScreen      = !"false".equalsIgnoreCase(db.getSetting("skinScreen", "true"));
         config.midiVelocity    = "true".equalsIgnoreCase(db.getSetting("midiVelocity", "false"));
@@ -243,7 +246,7 @@ public class MusixConfig {
             List<KeyMapping> list = new ArrayList<>();
             for (MusixDatabase.MappingRow r : db.getAllMappings(preset)) {
                 list.add(new KeyMapping(preset, r.note(), r.slot(), r.keyName(), r.modifiers(),
-                        r.key2Name(), r.modifiers2()));
+                        r.key2Name(), r.modifiers2(), r.key3Name(), r.modifiers3()));
             }
             config.presets.put(preset, list);
             // 표시 이름 / 매칭 문자열 (사용자가 메뉴에서 설정)
@@ -341,6 +344,10 @@ public class MusixConfig {
     public void setSkinScreen(boolean enabled) {
         this.skinScreen = enabled;
         MusixDatabase.get().setSetting("skinScreen", Boolean.toString(enabled));
+    }
+    public void setMidiAutoAlign(boolean enabled) {
+        this.midiAutoAlign = enabled;
+        MusixDatabase.get().setSetting("midiAutoAlign", Boolean.toString(enabled));
     }
     public void setMidiVelocity(boolean enabled) {
         this.midiVelocity = enabled;

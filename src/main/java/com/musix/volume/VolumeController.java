@@ -98,9 +98,13 @@ public final class VolumeController {
      * 명령어를 음마다 보내면 서버의 채팅 도배 제한에 걸릴 수 있어 GUI 밖 클릭으로 차이만큼 옮긴다.
      */
     public static void applyVelocity(MinecraftClient client, GenericContainerScreen gcs, int velocity) {
+        moveTo(client, gcs, volumeForVelocity(velocity));
+    }
+
+    /** 추정 음량에서 target 까지 GUI 밖 클릭으로 옮긴다. */
+    public static void moveTo(MinecraftClient client, GenericContainerScreen gcs, int target) {
         // 커서에 진짜 아이템이 있으면 슬롯 -999 클릭이 아이템을 버린다
         if (!gcs.getScreenHandler().getCursorStack().isEmpty() && !cursorIsPrediction) return;
-        int target = volumeForVelocity(velocity);
         int button = target > currentVolume ? 0 : 1;
         for (int i = Math.abs(target - currentVolume); i > 0; i--) {
             client.interactionManager.clickSlot(gcs.getScreenHandler().syncId, SLOT_OUTSIDE, button,

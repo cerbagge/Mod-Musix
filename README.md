@@ -4,7 +4,7 @@
 ![Minecraft](https://img.shields.io/badge/Minecraft-1.20.1--1.21.5-brightgreen)
 ![Fabric](https://img.shields.io/badge/Loader-Fabric-orange)
 ![Client](https://img.shields.io/badge/Side-Client%20only-blue)
-![Version](https://img.shields.io/badge/Version-v5.9.0-blueviolet)
+![Version](https://img.shields.io/badge/Version-v5.10.0-blueviolet)
 
 **🌐 Languages**: **English** (this page) · [한국어](README_KO.md) · [Modrinth description](MODRINTH.md)
 
@@ -19,7 +19,7 @@ A client-side Fabric mod that lets you play PlanetEarth's chest-GUI based instru
 - **MIDI input support** *(v4.0.0)* — connect any USB MIDI keyboard / pad device and play notes directly
 - **MIDI transpose** *(v5.1.0)* — shift incoming notes by ±24 semitones (±2 octaves) from the menu
 - **Octave folding** *(v5.2.0)* — notes pushed outside F#2~F#6 by transposing are folded back by octaves instead of being dropped
-- **Secondary key per note** *(v4.2.0)* — bind two separate keys to the same note
+- **Up to three keys per note** *(v5.10.0)* — a main, secondary and third key can all play the same note
 - **Statistics screen** *(v4.1.0)* — live line chart of notes-per-minute, TOP 5 most-played notes, common vs drum preset ratio, session stats
 - **Two presets, auto-selected by chest title**
   - `common` — 49 notes (F#2 ~ F#6) for melodic instruments
@@ -32,6 +32,8 @@ A client-side Fabric mod that lets you play PlanetEarth's chest-GUI based instru
 - **Shared keys** *(v5.8.0)* — assign one key to several notes to play them together; clashes with the menu / volume keys are rejected
 - **Named key presets** *(v5.8.0)* — create them from the sidebar menu, switch from the bar at the top of the instrument screen (last used is remembered)
 - **Velocity to volume / ignore out-of-range notes** *(v5.8.0)* — toggles in 고급 설정 (OFF by default)
+- **MIDI volume learn** *(v5.10.0)* — assign a pad, knob, wheel or pitch bend to the volume from the MIDI 음량 menu
+- **Low-key auto-align toggle** *(v5.10.0)* — turn off the automatic octave transpose for keys below the range in 고급 설정 (ON by default)
 - **Key auto-repeat protection** *(v4.0.3)* — holding a key only triggers one click
 - **Per-note usage counter** (× N) on the mapping list
 - **Preset tabs** (common / drum / volume settings)

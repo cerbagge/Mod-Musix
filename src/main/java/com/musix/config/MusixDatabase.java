@@ -86,6 +86,8 @@ public final class MusixDatabase {
                     + "modifiers INT NOT NULL DEFAULT 0, "
                     + "key2_name VARCHAR(128) NOT NULL DEFAULT '', "
                     + "modifiers2 INT NOT NULL DEFAULT 0, "
+                    + "key3_name VARCHAR(128) NOT NULL DEFAULT '', "
+                    + "modifiers3 INT NOT NULL DEFAULT 0, "
                     + "PRIMARY KEY (preset, slot))");
             // v3.7.1: 기존 사용자 호환 — 옛 스키마에 컬럼이 빠져있을 수 있으므로 안전하게 추가.
             // H2 는 ADD COLUMN IF NOT EXISTS 지원. 기존 데이터는 유지됨.
@@ -94,6 +96,16 @@ public final class MusixDatabase {
             // v4.2.0: 보조 키 컬럼
             migrateAddColumnIfMissing(s, "mappings", "key2_name", "VARCHAR(128) NOT NULL DEFAULT ''");
             migrateAddColumnIfMissing(s, "mappings", "modifiers2", "INT NOT NULL DEFAULT 0");
+            // v5.10.0: 3번째 키 컬럼
+            migrateAddColumnIfMissing(s, "mappings", "key3_name", "VARCHAR(128) NOT NULL DEFAULT ''");
+            migrateAddColumnIfMissing(s, "mappings", "modifiers3", "INT NOT NULL DEFAULT 0");
+            // v5.10.0: MIDI 로 학습한 음량 조절 신호. action = VolumeController 동작 ID.
+            s.executeUpdate("CREATE TABLE IF NOT EXISTS midi_volume ("
+                    + "action INT PRIMARY KEY, "
+                    + "msg_type VARCHAR(8) NOT NULL, "
+                    + "channel INT NOT NULL DEFAULT 0, "
+                    + "data1 INT NOT NULL DEFAULT 0, "
+                    + "direction INT NOT NULL DEFAULT 0)");
             // v5.8.0: 키 프리셋 (KeyLayouts)
             s.executeUpdate("CREATE TABLE IF NOT EXISTS layouts ("
                     + "name VARCHAR(32) PRIMARY KEY, last_used BIGINT NOT NULL)");
@@ -101,6 +113,8 @@ public final class MusixDatabase {
                     + "layout VARCHAR(32) NOT NULL, preset VARCHAR(32) NOT NULL, note VARCHAR(32) NOT NULL, "
                     + "key_name VARCHAR(128) NOT NULL, modifiers INT NOT NULL, "
                     + "key2_name VARCHAR(128) NOT NULL, modifiers2 INT NOT NULL)");
+            migrateAddColumnIfMissing(s, "layout_keys", "key3_name", "VARCHAR(128) NOT NULL DEFAULT ''");
+            migrateAddColumnIfMissing(s, "layout_keys", "modifiers3", "INT NOT NULL DEFAULT 0");
             return true;
         } catch (SQLException e) {
             lockedByOther = e.getErrorCode() == H2_DATABASE_ALREADY_OPEN;
@@ -142,12 +156,13 @@ public final class MusixDatabase {
         List<MappingRow> list = new ArrayList<>();
         try (Connection c = conn();
              PreparedStatement ps = c.prepareStatement(
-                     "SELECT slot, note, key_name, modifiers, key2_name, modifiers2 FROM mappings WHERE preset = ? ORDER BY slot")) {
+                     "SELECT slot, note, key_name, modifiers, key2_name, modifiers2, key3_name, modifiers3"
+                             + " FROM mappings WHERE preset = ? ORDER BY slot")) {
             ps.setString(1, preset);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next())
                     list.add(new MappingRow(rs.getInt(1), rs.getString(2), rs.getString(3), rs.getInt(4),
-                            rs.getString(5), rs.getInt(6)));
+                            rs.getString(5), rs.getInt(6), rs.getString(7), rs.getInt(8)));
             }
         } catch (SQLException e) {}
         return list;
@@ -204,6 +219,19 @@ public final class MusixDatabase {
         } catch (SQLException e) {}
     }
 
+    /** v5.10.0: 3번째 키만 갱신 (메인/보조 키 컬럼 보존). */
+    public void updateMappingTertiaryKey(String preset, int slot, String keyName, int modifiers) {
+        try (Connection c = conn();
+             PreparedStatement ps = c.prepareStatement(
+                     "UPDATE mappings SET key3_name = ?, modifiers3 = ? WHERE preset = ? AND slot = ?")) {
+            ps.setString(1, keyName == null ? "" : keyName);
+            ps.setInt(2, modifiers);
+            ps.setString(3, preset);
+            ps.setInt(4, slot);
+            ps.executeUpdate();
+        } catch (SQLException e) {}
+    }
+
     /** @return 저장 성공 여부. 실패하면 기존 매핑이 그대로 남는다. */
     public boolean replaceMappings(String preset, List<MappingRow> rows) {
         return replaceMappings(Map.of(preset, rows));
@@ -220,7 +248,8 @@ public final class MusixDatabase {
                 }
             }
             try (PreparedStatement ps = c.prepareStatement(
-                    "INSERT INTO mappings (preset, slot, note, key_name, modifiers, key2_name, modifiers2) VALUES (?, ?, ?, ?, ?, ?, ?)")) {
+                    "INSERT INTO mappings (preset, slot, note, key_name, modifiers, key2_name, modifiers2,"
+                            + " key3_name, modifiers3) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
                 for (Map.Entry<String, List<MappingRow>> e : byPreset.entrySet()) {
                     for (MappingRow r : e.getValue()) {
                         ps.setString(1, e.getKey());
@@ -230,6 +259,8 @@ public final class MusixDatabase {
                         ps.setInt(5, r.modifiers());
                         ps.setString(6, r.key2Name() == null ? "" : r.key2Name());
                         ps.setInt(7, r.modifiers2());
+                        ps.setString(8, r.key3Name() == null ? "" : r.key3Name());
+                        ps.setInt(9, r.modifiers3());
                         ps.executeUpdate();
                     }
                 }
@@ -258,8 +289,9 @@ public final class MusixDatabase {
     public boolean switchLayout(String from, String to) {
         return layoutTransaction(c -> {
             exec(c, "DELETE FROM layout_keys WHERE layout = ?", from);
-            exec(c, "INSERT INTO layout_keys SELECT CAST(? AS VARCHAR(32)), preset, note, "
-                    + "key_name, modifiers, key2_name, modifiers2 FROM mappings", from);
+            exec(c, "INSERT INTO layout_keys (layout, preset, note, key_name, modifiers, key2_name, modifiers2, "
+                    + "key3_name, modifiers3) SELECT CAST(? AS VARCHAR(32)), preset, note, "
+                    + "key_name, modifiers, key2_name, modifiers2, key3_name, modifiers3 FROM mappings", from);
             applyLayout(c, to);
             if (!to.isEmpty()) {
                 try (PreparedStatement ps = c.prepareStatement(
@@ -293,8 +325,8 @@ public final class MusixDatabase {
 
     private static void applyLayout(Connection c, String name) throws SQLException {
         String match = " FROM layout_keys l WHERE l.layout = ? AND l.preset = m.preset AND l.note = m.note";
-        exec(c, "UPDATE mappings m SET (key_name, modifiers, key2_name, modifiers2) = "
-                + "(SELECT l.key_name, l.modifiers, l.key2_name, l.modifiers2" + match + " LIMIT 1) "
+        exec(c, "UPDATE mappings m SET (key_name, modifiers, key2_name, modifiers2, key3_name, modifiers3) = "
+                + "(SELECT l.key_name, l.modifiers, l.key2_name, l.modifiers2, l.key3_name, l.modifiers3" + match + " LIMIT 1) "
                 + "WHERE EXISTS (SELECT 1" + match + ")", name, name);
     }
 
@@ -337,5 +369,44 @@ public final class MusixDatabase {
     }
 
     public record MappingRow(int slot, String note, String keyName, int modifiers,
-                             String key2Name, int modifiers2) {}
+                             String key2Name, int modifiers2,
+                             String key3Name, int modifiers3) {}
+
+    // === v5.10.0: MIDI 러닝 음량 바인딩 ===
+
+    public List<MidiVolumeRow> getMidiVolumeBindings() {
+        List<MidiVolumeRow> list = new ArrayList<>();
+        try (Connection c = conn(); Statement s = c.createStatement();
+             ResultSet rs = s.executeQuery(
+                     "SELECT action, msg_type, channel, data1, direction FROM midi_volume ORDER BY action")) {
+            while (rs.next())
+                list.add(new MidiVolumeRow(rs.getInt(1), rs.getString(2), rs.getInt(3),
+                        rs.getInt(4), rs.getInt(5)));
+        } catch (SQLException e) {}
+        return list;
+    }
+
+    public void upsertMidiVolume(MidiVolumeRow row) {
+        try (Connection c = conn();
+             PreparedStatement ps = c.prepareStatement(
+                     "MERGE INTO midi_volume (action, msg_type, channel, data1, direction)"
+                             + " KEY (action) VALUES (?, ?, ?, ?, ?)")) {
+            ps.setInt(1, row.action());
+            ps.setString(2, row.msgType());
+            ps.setInt(3, row.channel());
+            ps.setInt(4, row.data1());
+            ps.setInt(5, row.direction());
+            ps.executeUpdate();
+        } catch (SQLException e) { LOG.error("[Musix] MIDI 음량 바인딩 저장 실패: {}", e.getMessage()); }
+    }
+
+    public void deleteMidiVolume(int action) {
+        try (Connection c = conn();
+             PreparedStatement ps = c.prepareStatement("DELETE FROM midi_volume WHERE action = ?")) {
+            ps.setInt(1, action);
+            ps.executeUpdate();
+        } catch (SQLException e) {}
+    }
+
+    public record MidiVolumeRow(int action, String msgType, int channel, int data1, int direction) {}
 }

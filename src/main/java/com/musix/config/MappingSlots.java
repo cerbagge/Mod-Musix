@@ -223,6 +223,8 @@ public final class MappingSlots {
                 o.addProperty("modifiers", m.modifiers);
                 o.addProperty("secondaryKey", m.secondaryKey == null ? "" : m.secondaryKey);
                 o.addProperty("secondaryModifiers", m.secondaryModifiers);
+                o.addProperty("tertiaryKey", m.tertiaryKey == null ? "" : m.tertiaryKey);
+                o.addProperty("tertiaryModifiers", m.tertiaryModifiers);
                 arr.add(o);
             }
             presets.add(preset, arr);
@@ -260,7 +262,10 @@ public final class MappingSlots {
                 // v4.2.0: 보조 키 (구버전 JSON 엔 없음 → unbound)
                 String key2 = o.has("secondaryKey") ? o.get("secondaryKey").getAsString() : "";
                 int mods2 = o.has("secondaryModifiers") ? o.get("secondaryModifiers").getAsInt() : 0;
-                rows.add(new MusixDatabase.MappingRow(slot, note, key, mods, key2, mods2));
+                // v5.10.0: 3번째 키 (구버전 JSON 엔 없음 → unbound)
+                String key3 = o.has("tertiaryKey") ? o.get("tertiaryKey").getAsString() : "";
+                int mods3 = o.has("tertiaryModifiers") ? o.get("tertiaryModifiers").getAsInt() : 0;
+                rows.add(new MusixDatabase.MappingRow(slot, note, key, mods, key2, mods2, key3, mods3));
             }
             if (rejected > 0) {
                 LOG.warn("[Musix] preset '{}': 범위 밖 슬롯 {}개 거부 (허용 0~{})",

@@ -11,7 +11,7 @@
 ![Minecraft](https://img.shields.io/badge/Minecraft-1.20--1.21.5-brightgreen)
 ![Fabric](https://img.shields.io/badge/Loader-Fabric-orange)
 ![Client](https://img.shields.io/badge/Side-Client%20only-blue)
-![Version](https://img.shields.io/badge/Version-v5.9.0-blueviolet)
+![Version](https://img.shields.io/badge/Version-v5.10.0-blueviolet)
 
 ---
 
@@ -25,8 +25,9 @@
 - **Keyboard input** — works automatically when the chest title starts with `음악` or `악기`
 - **MIDI input** — connect a USB MIDI keyboard or pad and play directly
 - **Named key presets** *(v5.8.0)* — save key layouts under a name and switch them from the bar at the top of the instrument screen
-- **Free key binding** — a main and a secondary key per note, combos with 10 modifier keys, and one key can play several notes at once
+- **Free key binding** — up to three keys per note, combos with 10 modifier keys, and one key can play several notes at once
 - **Volume control** *(v5.3.0)* — arrow keys, clicks outside the instrument, or `Tab + number`
+- **MIDI volume learn** *(v5.10.0)* — assign a pad, knob, wheel or pitch bend to the volume
 - **Auto-mapping** — slots align to the chest when you open it. Applied only if every note name matches, with a backup of the previous mapping
 - **Mapping slots** — save, export and import your whole mapping
 - **Statistics screen** — notes per minute, TOP 5 notes, session totals
@@ -47,8 +48,9 @@ In-game menus are in Korean. The Korean names are included below.
 | 키 설정 (Keys) | Left-click a key to change it, right-click to clear it, ESC to restore the default |
 | 키 프리셋 (Key presets) | Create, rename, switch and delete presets |
 | 매핑 슬롯 (Mapping slots) | Save, load, export and import mappings |
-| 고급 설정 (Advanced) | Skins, auto-mapping, velocity, out-of-range notes |
+| 고급 설정 (Advanced) | Skins, auto-mapping, velocity, low-key auto-align, out-of-range notes |
 | MIDI | Turn MIDI on and connect a device |
+| MIDI 음량 (MIDI volume) | Click an action, then move the pad or knob you want to use for it |
 | 통계 (Statistics) | Your playing statistics |
 
 ### Default key layout (49 notes, F#2 – F#6)
@@ -126,8 +128,9 @@ Works while an instrument is open.
 - **키보드 연주** — 상자 제목이 `음악` 또는 `악기` 로 시작하면 자동으로 작동
 - **MIDI 연주** — USB MIDI 키보드나 패드를 연결해서 바로 연주
 - **키 프리셋** *(v5.8.0)* — 키 배치에 이름을 붙여 저장하고, 악기 화면 상단에서 바로 전환
-- **자유로운 키 설정** — 음마다 메인 키와 보조 키 지정, 조합키 10종 지원, 한 키로 여러 음 동시 연주
+- **자유로운 키 설정** — 음마다 키를 3개까지 지정, 조합키 10종 지원, 한 키로 여러 음 동시 연주
 - **음량 조절** *(v5.3.0)* — 방향키, 악기 바깥 클릭, `Tab + 숫자`
+- **MIDI 음량 학습** *(v5.10.0)* — 패드, 노브, 휠, 피치벤드를 음량 조절에 연결
 - **자동 매핑** — 상자를 열면 슬롯 위치를 자동으로 맞춥니다. 모든 음 이름이 일치할 때만 적용하고 이전 매핑은 백업합니다
 - **매핑 슬롯** — 전체 매핑을 저장하고 내보내거나 가져오기
 - **통계 화면** — 분당 입력, TOP 5 음, 세션 기록
@@ -146,8 +149,9 @@ Works while an instrument is open.
 | 키 설정 | 키를 좌클릭하면 변경, 우클릭하면 해제, 변경 중 ESC 를 누르면 기본값 |
 | 키 프리셋 | 프리셋 만들기, 이름 변경, 전환, 삭제 |
 | 매핑 슬롯 | 매핑 저장, 불러오기, 내보내기, 가져오기 |
-| 고급 설정 | 악기 스킨, 자동 매핑, 건반 세기, 범위 밖 음 |
+| 고급 설정 | 악기 스킨, 자동 매핑, 건반 세기, 낮은 건반 자동 정렬, 범위 밖 음 |
 | MIDI | MIDI 켜기, 장치 연결 |
+| MIDI 음량 | 동작을 누른 뒤 사용할 패드나 노브를 움직이면 연결 |
 | 통계 | 연주 기록 확인 |
 
 ### 기본 키 배치 (49 음, F#2 ~ F#6)

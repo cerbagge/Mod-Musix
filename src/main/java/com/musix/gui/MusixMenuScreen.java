@@ -44,8 +44,9 @@ public class MusixMenuScreen extends MusixScreen {
     private int scroll = 0;
     private int listX, listW, listTop, listBottom;
     private int awaitingIndex = -1;
-    private boolean awaitingSecondary = false; // v4.2.0: true면 보조 키 편집 대기
-    private int colMainKeyX, colSecKeyX;        // v4.2.0: 메인/보조 키 칸 X (클릭 히트박스 공유)
+    private int awaitingColumn = 0; // 편집 대기 중인 칸 (0=메인, 1=보조, 2=3번째)
+    /** 키 칸 3개의 X 와 폭 (클릭 히트박스 공유). */
+    private int keyColX, keyColW;
     private int conflictIndex = -1;
     private long conflictUntil = 0L;
     private String conflictOtherName = "";
@@ -76,7 +77,7 @@ public class MusixMenuScreen extends MusixScreen {
             MusixClient.config().resetSettingsToDefaults();
             KeyBindings.resetPreset(currentPreset());
             awaitingIndex = -1;
-            awaitingSecondary = false;
+            awaitingColumn = 0;
         });
 
         // v5.1.0: 상단 이조 컨트롤 — [-12][-1] (값) [+1][+12]. 메뉴에서만 조절.
@@ -159,13 +160,13 @@ public class MusixMenuScreen extends MusixScreen {
         listBottom = contentBottom();
 
         int colNote = listX + 8, colSlot = listX + 76, colMainKey = listX + 106;
-        int colSecKey = colMainKey + (listW - 106 - 36) / 2;
-        this.colMainKeyX = colMainKey;
-        this.colSecKeyX = colSecKey;
+        keyColX = colMainKey;
+        keyColW = (listW - 106 - 36) / 3;
         context.drawText(tr, volumeTab ? "동작" : "노트", colNote, colLabelY, COLOR_LABEL, false);
         if (!volumeTab) context.drawText(tr, "슬롯", colSlot, colLabelY, COLOR_LABEL, false);
         context.drawText(tr, "메인 키", colMainKey, colLabelY, COLOR_LABEL, false);
-        context.drawText(tr, "보조 키", colSecKey,  colLabelY, COLOR_LABEL, false);
+        context.drawText(tr, "보조 키", keyColX + keyColW, colLabelY, COLOR_LABEL, false);
+        context.drawText(tr, "3번째 키", keyColX + keyColW * 2, colLabelY, COLOR_LABEL, false);
         String countHeader = volumeTab ? ("현재 음량 " + VolumeController.current()) : "사용";
         context.drawText(tr, countHeader, listX + listW - tr.getWidth(countHeader) - 10,
                 colLabelY, volumeTab ? COLOR_OK : COLOR_LABEL, false);
@@ -202,19 +203,16 @@ public class MusixMenuScreen extends MusixScreen {
                 }
 
                 boolean rowConflict = conflictActive && rowIndex == conflictIndex;
-                // 메인 키 칸
-                if (rowIndex == awaitingIndex && !awaitingSecondary) {
-                    context.drawText(tr, "▶ 키 입력", colMainKey, rowY, COLOR_AWAITING, false);
-                } else {
-                    int keyColor = note.isUnbound() ? COLOR_WARN : (rowConflict ? COLOR_WARN : COLOR_VALUE);
-                    context.drawText(tr, MusixTheme.fit(tr, note.displayKey(), colSecKey - colMainKey - 6), colMainKey, rowY, keyColor, false);
-                }
-                // 보조 키 칸 (미설정 = 회색 "-")
-                if (rowIndex == awaitingIndex && awaitingSecondary) {
-                    context.drawText(tr, "▶ 키 입력", colSecKey, rowY, COLOR_AWAITING, false);
-                } else {
-                    int secColor = note.isSecondaryUnbound() ? COLOR_VERSION : (rowConflict ? COLOR_WARN : COLOR_VALUE);
-                    context.drawText(tr, MusixTheme.fit(tr, note.displaySecondaryKey(), listX + listW - 36 - colSecKey), colSecKey, rowY, secColor, false);
+                String[] labels = {note.displayKey(), note.displaySecondaryKey(), note.displayTertiaryKey()};
+                boolean[] unbound = {note.isUnbound(), note.isSecondaryUnbound(), note.isTertiaryUnbound()};
+                for (int col = 0; col < 3; col++) {
+                    boolean waiting = rowIndex == awaitingIndex && col == awaitingColumn;
+                    // 미설정: 메인 키는 경고색, 나머지는 회색 "-"
+                    int keyColor = waiting ? COLOR_AWAITING
+                            : unbound[col] ? (col == 0 ? COLOR_WARN : COLOR_VERSION)
+                            : rowConflict ? COLOR_WARN : COLOR_VALUE;
+                    context.drawText(tr, MusixTheme.fit(tr, waiting ? "▶ 입력" : labels[col], keyColW - 6),
+                            keyColX + keyColW * col, rowY, keyColor, false);
                 }
                 // 사용 횟수 표시
                 int cnt = MusixStatus.countOf(note.mapping().note);
@@ -239,8 +237,8 @@ public class MusixMenuScreen extends MusixScreen {
             else help = "⚠ 키 충돌";
             helpColor = COLOR_WARN;
         } else if (awaitingIndex >= 0) {
-            help = awaitingSecondary
-                    ? "보조 키를 누르세요 · Space 등 조합 가능 · ESC 해제"
+            help = awaitingColumn > 0
+                    ? (awaitingColumn == 1 ? "보조" : "3번째") + " 키를 누르세요 · Space 등 조합 가능 · ESC 해제"
                     : "메인 키를 누르세요 · Space 등 조합 가능 · ESC 기본값";
             helpColor = COLOR_AWAITING;
         } else if (volumeTab) {
@@ -264,7 +262,7 @@ public class MusixMenuScreen extends MusixScreen {
                     selectedPreset = ta.preset;
                     scroll = 0;
                     awaitingIndex = -1;
-                    awaitingSecondary = false;
+                    awaitingColumn = 0;
                     return true;
                 }
             }
@@ -304,25 +302,24 @@ public class MusixMenuScreen extends MusixScreen {
             if (relY >= 0) {
                 int row = relY / ROW_HEIGHT;
                 if (row >= 0 && row < KeyBindings.getNotes(currentPreset()).size()) {
-                    boolean sec = mouseX >= colSecKeyX - 4; // 보조 키 칸 영역 (그 왼쪽은 메인)
+                    int col = Math.max(0, Math.min(2, (int) ((mouseX - keyColX + 4) / keyColW)));
                     if (button == 1) {
                         // 우클릭 = 해당 칸 해제
                         KeyBindings.NoteEntry n = KeyBindings.getNote(currentPreset(), row);
                         if (n != null) {
-                            if (sec) n.setSecondaryKey(InputUtil.UNKNOWN_KEY, 0);
-                            else     n.setKey(InputUtil.UNKNOWN_KEY, 0);
+                            n.setKeyForColumn(col, InputUtil.UNKNOWN_KEY, 0);
                         }
                         awaitingIndex = -1;
-                        awaitingSecondary = false;
+                        awaitingColumn = 0;
                     } else {
                         awaitingIndex = row;
-                        awaitingSecondary = sec;
+                        awaitingColumn = col;
                     }
                     return true;
                 }
             }
             awaitingIndex = -1;
-            awaitingSecondary = false;
+            awaitingColumn = 0;
             return true;
         }
         return false;
@@ -365,7 +362,7 @@ public class MusixMenuScreen extends MusixScreen {
             if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
                 tryResetToDefault(awaitingIndex);
                 awaitingIndex = -1;
-                awaitingSecondary = false;
+                awaitingColumn = 0;
                 return true;
             }
             // v5.3.0: 조합키로 쓰이는 키(Shift/Ctrl/Alt/Win/Space/Tab/CapsLock/Enter/\/Backspace)는
@@ -379,7 +376,7 @@ public class MusixMenuScreen extends MusixScreen {
             InputUtil.Key key = InputUtil.fromKeyCode(keyCode, scanCode);
             applyKeyChange(awaitingIndex, key, mods);
             awaitingIndex = -1;
-            awaitingSecondary = false;
+            awaitingColumn = 0;
             return true;
         }
         KeyBinding menu = KeyBindings.getMenuBinding();
@@ -418,9 +415,10 @@ public class MusixMenuScreen extends MusixScreen {
         // v4.2.0: 자기 음의 반대 칸과 충돌 거부 (같은 음 메인=보조 동일 키 방지)
         KeyBindings.NoteEntry self = KeyBindings.getNote(currentPreset(), ownIndex);
         if (self != null) {
-            boolean clashSelf = awaitingSecondary
-                    ? self.matchesMain(keyCode, scanCode, modifiers)
-                    : self.matchesSecondary(keyCode, scanCode, modifiers);
+            boolean clashSelf = false;
+            for (int col = 0; col < 3; col++) {
+                if (col != awaitingColumn) clashSelf |= self.matchesColumn(col, keyCode, scanCode, modifiers);
+            }
             if (clashSelf) {
                 conflictIndex = ownIndex;
                 conflictUntil = System.currentTimeMillis() + CONFLICT_FLASH_MS;
@@ -434,8 +432,8 @@ public class MusixMenuScreen extends MusixScreen {
         KeyBindings.NoteEntry note = KeyBindings.getNote(currentPreset(), index);
         if (note == null) return;
         // v4.2.0: 보조 키 편집 중 ESC → 보조 키만 해제 (메인 보존)
-        if (awaitingSecondary) {
-            note.setSecondaryKey(InputUtil.UNKNOWN_KEY, 0);
+        if (awaitingColumn > 0) {
+            note.setKeyForColumn(awaitingColumn, InputUtil.UNKNOWN_KEY, 0);
             return;
         }
         String defaultTk = MusixConfig.lookupDefaultKey(note.mapping().preset, note.mapping().note);
@@ -454,14 +452,13 @@ public class MusixMenuScreen extends MusixScreen {
     private void applyKeyChange(int index, InputUtil.Key key, int modifiers) {
         KeyBindings.NoteEntry note = KeyBindings.getNote(currentPreset(), index);
         if (note == null) return;
-        if (awaitingSecondary) note.setSecondaryKey(key, modifiers);
-        else                   note.setKey(key, modifiers);
+        note.setKeyForColumn(awaitingColumn, key, modifiers);
     }
 
     @Override
     public void close() {
         awaitingIndex = -1;
-        awaitingSecondary = false;
+        awaitingColumn = 0;
         if (this.client != null) this.client.setScreen(this.parent);
     }
 }

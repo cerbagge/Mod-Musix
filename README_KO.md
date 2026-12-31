@@ -4,7 +4,7 @@
 ![Minecraft](https://img.shields.io/badge/Minecraft-1.20.1--1.21.5-brightgreen)
 ![Fabric](https://img.shields.io/badge/Loader-Fabric-orange)
 ![Client](https://img.shields.io/badge/Side-Client%20only-blue)
-![Version](https://img.shields.io/badge/Version-v5.9.0-blueviolet)
+![Version](https://img.shields.io/badge/Version-v5.10.0-blueviolet)
 
 **🌐 언어**: [English](README.md) · **한국어** (이 페이지) · [Modrinth 소개글](MODRINTH.md)
 
@@ -19,7 +19,7 @@ PlanetEarth 서버의 상자 GUI 기반 악기 (`악기 - 하프`, `악기 - 베
 - **MIDI 입력 지원** *(v4.0.0)* — USB MIDI 키보드 / 패드 장치 연결 후 직접 연주 가능
 - **MIDI 이조** *(v5.1.0)* — 입력 음을 ±24 반음 (±2 옥타브) 이동, 메뉴 상단에서 조절
 - **옥타브 접기** *(v5.2.0)* — 이조로 F#2~F#6 범위를 벗어난 음을 버리지 않고 옥타브 단위로 접어 재생
-- **음별 보조 키** *(v4.2.0)* — 한 음에 서로 다른 키 2개를 지정
+- **음별 키 3개** *(v5.10.0)* — 한 음에 메인 키, 보조 키, 3번째 키까지 지정
 - **통계 화면** *(v4.1.0)* — 분당 입력 꺾은선 그래프, TOP 5 음, common vs drum preset 비율, 세션 통계
 - **2 개 preset, 상자 제목에 따라 자동 선택**
   - `공통` — 49 음 (F#2 ~ F#6) — 일반 멜로디 악기용
@@ -32,6 +32,8 @@ PlanetEarth 서버의 상자 GUI 기반 악기 (`악기 - 하프`, `악기 - 베
 - **같은 키 여러 음** *(v5.8.0)* — 한 키를 여러 음에 지정하면 함께 재생. 메뉴 키 / 음량 키와 겹치면 거부
 - **키 프리셋** *(v5.8.0)* — 왼쪽 메뉴의 키 프리셋에서 이름을 붙여 만들고, 악기 화면 상단에서 전환 (마지막 사용 프리셋 유지)
 - **건반 세기로 음량 / 범위 밖 음 무시** *(v5.8.0)* — 고급 설정에서 토글 (기본 OFF)
+- **MIDI 음량 학습** *(v5.10.0)* — MIDI 음량 메뉴에서 패드, 노브, 휠, 피치벤드를 음량 조절에 연결
+- **낮은 건반 자동 정렬 토글** *(v5.10.0)* — 범위보다 낮은 건반을 눌렀을 때 이조를 자동으로 올리는 기능을 고급 설정에서 켜고 끄기 (기본 ON)
 - **키 자동 반복 방지** *(v4.0.3)* — 꾹 눌러도 1번만 클릭
 - **음별 사용 횟수** (× N) 매핑 표 우측에 표시
 - **preset 탭** (공통 / 드럼 / 통합 설정)

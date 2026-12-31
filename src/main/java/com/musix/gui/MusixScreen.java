@@ -99,6 +99,7 @@ abstract class MusixScreen extends Screen {
         y = group("설정", y + 4);
         y = nav(y, "고급 설정", "sliders", this instanceof MusixAdvancedScreen, () -> new MusixAdvancedScreen(parent));
         y = nav(y, "MIDI", "midi", this instanceof MusixMidiScreen, () -> new MusixMidiScreen(parent));
+        y = nav(y, "MIDI 음량", "knob", this instanceof MusixMidiVolumeScreen, () -> new MusixMidiVolumeScreen(parent));
         y = nav(y, "게임 키", "gamepad", false, () -> new KeybindsScreen(this, this.client.options));
         y = group("기타", y + 4);
         y = nav(y, "통계", "chart", this instanceof MusixStatsScreen, () -> new MusixStatsScreen(parent));

@@ -28,6 +28,8 @@ public class MusixAdvancedScreen extends MusixScreen {
                     c -> c.midiVelocity, MusixConfig::setMidiVelocity),
             new Option("범위 밖 음 무시", "F#2~F#6 밖의 MIDI 음은 소리 내지 않습니다",
                     c -> c.ignoreOutOfRange, MusixConfig::setIgnoreOutOfRange),
+            new Option("낮은 건반 자동 정렬", "낮은 건반을 누르면 이조를 옥타브씩 올립니다",
+                    c -> c.midiAutoAlign, MusixConfig::setMidiAutoAlign),
             new Option("범위 밖 음 옥타브 접기", "무시가 켜져 있으면 적용되지 않습니다",
                     c -> c.octaveFold, MusixConfig::setOctaveFold),
             new Option("디버그 모드", "동작 기록을 채팅에 표시합니다",
